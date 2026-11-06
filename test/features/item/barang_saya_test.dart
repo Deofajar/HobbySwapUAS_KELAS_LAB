@@ -154,7 +154,7 @@ void main() {
     expect(find.text('Hapus Carrier Eiger Rhinos 45L?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('hapus-konfirmasi')));
     await waitRepo(tester);
-    expect(find.text('Masih ada sewa aktif untuk barang ini'), findsOneWidget);
+    expect(find.text('Masih ada sewa atau barter aktif untuk barang ini'), findsOneWidget);
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(10, 10));

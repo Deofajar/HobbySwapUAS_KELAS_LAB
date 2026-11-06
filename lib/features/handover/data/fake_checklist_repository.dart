@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../core/utils/dates.dart';
 import '../../../data/fake/fake_booking_store.dart';
 import '../../../data/fake/fake_chat_store.dart';
@@ -26,6 +28,9 @@ class FakeChecklistRepository implements ChecklistRepository {
     this.delay = const Duration(milliseconds: 500),
     this.autoApproveDelay = const Duration(seconds: 2),
   });
+
+  static const checklistDiubahMessage =
+      'Checklist diubah, cek dan setujui ulang';
 
   final FakeChecklistStore _store;
   final FakeBookingStore _bookings;
@@ -133,14 +138,36 @@ class FakeChecklistRepository implements ChecklistRepository {
       throw const ChecklistException(
           'Checklist ini sudah disetujui kedua pihak.');
     }
-    return _emit(_store.put(checklist.copyWith(
+    // Isi berubah setelah satu pihak setuju: persetujuannya tidak berlaku lagi.
+    final berubah = _isiBerubah(current, checklist);
+    final batalPemilik = berubah && current.disetujuiPemilik;
+    final batalPenyewa = berubah && current.disetujuiPenyewa;
+    final tersimpan = _store.put(checklist.copyWith(
       itemId: current.itemId,
-      disetujuiPemilik: current.disetujuiPemilik,
-      disetujuiPenyewa: current.disetujuiPenyewa,
-      disetujuiPemilikPada: current.disetujuiPemilikPada,
-      disetujuiPenyewaPada: current.disetujuiPenyewaPada,
-    )));
+      disetujuiPemilik: current.disetujuiPemilik && !batalPemilik,
+      disetujuiPenyewa: current.disetujuiPenyewa && !batalPenyewa,
+      disetujuiPemilikPada: batalPemilik ? null : current.disetujuiPemilikPada,
+      disetujuiPenyewaPada: batalPenyewa ? null : current.disetujuiPenyewaPada,
+    ));
+    if (batalPemilik || batalPenyewa) {
+      final k = _konteks(checklist.bookingId, checklist.itemId);
+      final akhir = checklist.tahap == TahapChecklist.akhir;
+      _notifications?.kirim(
+        userId: batalPemilik ? k.pemilik : k.peminjam,
+        tipe: TipeNotifikasi.giliranChecklist,
+        judul: checklistDiubahMessage,
+        isi: 'Isi checklist ${akhir ? 'pengembalian' : 'ambil barang'} '
+            '${k.barang.judul} berubah setelah kamu menyetujui.',
+        tautan: '/sewa/${checklist.bookingId}/checklist'
+            '${akhir ? '?tahap=akhir' : ''}',
+      );
+    }
+    return _emit(tersimpan);
   }
+
+  bool _isiBerubah(HandoverChecklist a, HandoverChecklist b) =>
+      !listEquals(a.daftarKondisi, b.daftarKondisi) ||
+      (a.catatan ?? '').trim() != (b.catatan ?? '').trim();
 
   @override
   Future<HandoverChecklist> approve(

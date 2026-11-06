@@ -119,7 +119,7 @@ void main() {
 
     test('hapus ditolak bila masih ada sewa menunggu/berlangsung', () async {
       final ditolak = throwsA(isA<ItemException>().having((e) => e.message,
-          'message', 'Masih ada sewa aktif untuk barang ini'));
+          'message', 'Masih ada sewa atau barter aktif untuk barang ini'));
       await expectLater(itemRepo.delete(carrier), ditolak); // menunggu
       await expectLater(itemRepo.delete(switchOled), ditolak); // berlangsung
       await itemRepo.delete(hammock); // hanya riwayat selesai

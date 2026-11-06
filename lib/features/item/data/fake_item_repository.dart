@@ -26,7 +26,8 @@ class FakeItemRepository implements ItemRepository {
         _bookings = bookings ?? FakeBookingStore(const []),
         _now = now ?? DateTime.now;
 
-  static const sewaAktifMessage = 'Masih ada sewa aktif untuk barang ini';
+  static const sewaAktifMessage =
+      'Masih ada sewa atau barter aktif untuk barang ini';
 
   final SessionStorage _storage;
   final FakeAccountStore _accounts;
@@ -133,6 +134,8 @@ class FakeItemRepository implements ItemRepository {
       daftarFoto: input.daftarFoto,
       lokasiKampus: input.lokasiKampus.trim(),
       dendaPerHari: input.dendaPerHari,
+      bisaBarter: input.bisaBarter,
+      minatBarter: input.minatBarter,
     );
     _store.add(item);
     return item;
@@ -149,6 +152,8 @@ class FakeItemRepository implements ItemRepository {
       daftarFoto: input.daftarFoto,
       lokasiKampus: input.lokasiKampus.trim(),
       dendaPerHari: input.dendaPerHari,
+      bisaBarter: input.bisaBarter,
+      minatBarter: input.minatBarter,
     ));
   }
 
@@ -163,7 +168,7 @@ class FakeItemRepository implements ItemRepository {
     await _wait();
     final item = _ownedItem(id);
     final masihAktif = _bookings.all.any((b) =>
-        b.itemId == item.id &&
+        b.itemIds.contains(item.id) &&
         (b.status == StatusBooking.menunggu ||
             b.status == StatusBooking.disetujui ||
             b.status == StatusBooking.berlangsung));

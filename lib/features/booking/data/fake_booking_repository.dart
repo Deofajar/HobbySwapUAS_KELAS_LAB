@@ -366,10 +366,17 @@ class FakeBookingRepository implements BookingRepository {
         booking.status != StatusBooking.berlangsung) {
       throw const BookingException('Sewa ini tidak menunggu pembayaran.');
     }
+    // Status berlangsung = checklist awal sudah disetujui kedua pihak.
+    if (!diterima &&
+        booking.status == StatusBooking.berlangsung &&
+        booking.statusBayar == StatusBayar.lunas) {
+      throw const BookingException(
+          'Pembayaran tidak bisa diubah lagi setelah serah terima.');
+    }
     return _bookings.update(booking.copyWith(
       metodeBayar: metode,
       statusBayar: diterima ? StatusBayar.lunas : StatusBayar.belum,
-      dibayarPada: diterima ? _now() : null,
+      dibayarPada: diterima ? booking.dibayarPada ?? _now() : null,
     ));
   }
 

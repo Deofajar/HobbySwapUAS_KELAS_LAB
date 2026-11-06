@@ -90,6 +90,14 @@ class _ChecklistPageState extends ConsumerState<ChecklistPage> {
   void _back() =>
       context.canPop() ? context.pop() : context.go(AppRoutes.sewaan);
 
+  bool _sayaSetuju(HandoverChecklist c) {
+    final d = ref.read(bookingByIdProvider(widget.bookingId)).value;
+    final me = ref.read(authControllerProvider)?.id;
+    if (d == null) return false;
+    final pemilik = c.itemId == null ? d.pemilik : d.penyewa;
+    return pemilik.id == me ? c.disetujuiPemilik : c.disetujuiPenyewa;
+  }
+
   void _gantiBarang(String? barang) => setState(() {
     _barang = barang;
     _masalah = const [];
@@ -239,6 +247,15 @@ class _ChecklistPageState extends ConsumerState<ChecklistPage> {
       final now = next.value;
       if (now != null && now.selesai && prev?.value?.selesai != true) {
         _selesai();
+      }
+      // Selama aku sudah setuju, tampilan terkunci: ikuti isi terbaru dari
+      // pihak lawan supaya persetujuan ulang memakai isi yang benar.
+      final sebelum = prev?.value;
+      if (now != null && sebelum != null && _sayaSetuju(sebelum)) {
+        setState(() {
+          _draft = now.daftarKondisi;
+          _catatan.text = now.catatan ?? '';
+        });
       }
     });
 
