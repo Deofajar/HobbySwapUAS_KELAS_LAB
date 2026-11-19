@@ -45,4 +45,5 @@ abstract final class AppTeks {
   static const akunAktif = 'Aktif';
   static const akunDitinjau = 'Ditinjau';
   static const akunBelum = 'Belum';
+  static const akunDitolak = 'Ditolak';
 }

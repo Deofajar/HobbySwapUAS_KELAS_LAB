@@ -38,14 +38,20 @@ class FakeVerificationRepository implements VerificationRepository {
     if (user.statusVerifikasi == StatusVerifikasi.terverifikasi) {
       return user.statusVerifikasi;
     }
+    if (user.statusVerifikasi == StatusVerifikasi.menunggu) {
+      return user.statusVerifikasi;
+    }
     return _store
-        .updateUser(user.copyWith(statusVerifikasi: StatusVerifikasi.menunggu))
+        .updateUser(user.copyWith(
+          statusVerifikasi: StatusVerifikasi.menunggu,
+          alasanTolakKtm: null,
+        ))
         .statusVerifikasi;
   }
 
   @override
-  Future<StatusVerifikasi> statusFor(String userId) async =>
-      _store.byId(userId)?.user.statusVerifikasi ?? StatusVerifikasi.belum;
+  Stream<StatusVerifikasi> statusFor(String userId) => Stream.value(
+      _store.byId(userId)?.user.statusVerifikasi ?? StatusVerifikasi.belum);
 
   @override
   Future<StatusVerifikasi> debugApprove() async {
@@ -53,7 +59,10 @@ class FakeVerificationRepository implements VerificationRepository {
     final user = _sessionUser();
     final status = _store
         .updateUser(
-            user.copyWith(statusVerifikasi: StatusVerifikasi.terverifikasi))
+            user.copyWith(
+          statusVerifikasi: StatusVerifikasi.terverifikasi,
+          alasanTolakKtm: null,
+        ))
         .statusVerifikasi;
     _notifications?.kirim(
       userId: user.id,
@@ -61,6 +70,26 @@ class FakeVerificationRepository implements VerificationRepository {
       judul: 'Akunmu sudah terverifikasi',
       isi: 'Sekarang kamu bisa sewa dan menyewakan barang di HobbySwap.',
       tautan: '/beranda',
+    );
+    return status;
+  }
+
+  @override
+  Future<StatusVerifikasi> debugTolak(String alasan) async {
+    if (!kDebugMode) throw UnsupportedError('debugTolak hanya untuk debug');
+    final user = _sessionUser();
+    final status = _store
+        .updateUser(user.copyWith(
+          statusVerifikasi: StatusVerifikasi.ditolak,
+          alasanTolakKtm: alasan,
+        ))
+        .statusVerifikasi;
+    _notifications?.kirim(
+      userId: user.id,
+      tipe: TipeNotifikasi.verifikasiDitolak,
+      judul: 'KTM-mu belum bisa disetujui',
+      isi: '$alasan Kirim ulang KTM-mu, ya.',
+      tautan: '/verifikasi/status',
     );
     return status;
   }

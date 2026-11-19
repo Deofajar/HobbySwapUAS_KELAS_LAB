@@ -3,7 +3,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'user.freezed.dart';
 part 'user.g.dart';
 
-enum StatusVerifikasi { belum, menunggu, terverifikasi }
+/// `ditolak`: admin menolak KTM (alasan di [User.alasanTolakKtm]); pengguna
+/// boleh mengirim ulang.
+enum StatusVerifikasi { belum, menunggu, terverifikasi, ditolak }
 
 /// 6 warna preset avatar inisial (warna ada di `AppPalette`).
 enum WarnaAvatar { hijau, pinus, biru, ungu, coklat, bata }
@@ -25,6 +27,9 @@ abstract class User with _$User {
     String? bio,
     @Default(WarnaAvatar.hijau) WarnaAvatar warnaAvatar,
     @Default(StatusVerifikasi.belum) StatusVerifikasi statusVerifikasi,
+
+    /// Diisi admin saat KTM ditolak (B1).
+    String? alasanTolakKtm,
     @Default(0) double rating,
     @Default(0) int jumlahUlasan,
 

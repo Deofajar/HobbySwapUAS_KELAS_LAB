@@ -256,9 +256,13 @@ flutter run --dart-define=USE_FAKE_DATA=false --dart-define=USE_EMULATOR=true --
 
 # Tes Security Rules (memakai emulator yang sedang jalan, atau menyalakannya sendiri).
 npm --prefix tool/rules-test test
+
+# Tes repository Firebase di emulator Android (emulator Firebase harus jalan).
+flutter test integration_test -d emulator-5554 --dart-define=USE_EMULATOR=true
 ```
 
 - Proyek emulator bernama `demo-hobbyswap`: tidak butuh akun Google dan tidak bisa menyentuh proyek sungguhan. `lib/firebase_options.dart` saat ini juga berisi proyek demo itu; ganti dengan `flutterfire configure --project=<PROJECT_ID> --platforms=android` setelah proyek dibuat.
+- Sudah tersambung Firebase: **akun dan verifikasi KTM (B1)**. Masuk memakai email kampus (bukan NIM). Akun baru wajib memverifikasi email sebelum mengirim KTM; di emulator tautannya ada di Emulator UI → Authentication. Lupa password memakai halaman reset bawaan Firebase. KTM ditinjau admin lewat Console: lihat [`docs/firebase/admin.md`](docs/firebase/admin.md).
 - **Kenapa `firebase_options.dart` dan `google-services.json` boleh di-commit**, padahal §9 melarang API key di repositori: isinya identitas proyek Firebase yang memang ikut terbawa di setiap APK, bukan rahasia. Keamanan data dijaga `firestore.rules`, bukan oleh kerahasiaan kunci itu. Yang **tidak pernah** boleh di-commit adalah file service account (sudah diabaikan `.gitignore`).
 - Seed ke proyek sungguhan (B7): `GOOGLE_APPLICATION_CREDENTIALS=<path di luar repo> node tool/seed/seed.mjs --project <PROJECT_ID>`. `--reset` di proyek sungguhan wajib ditambah `--yakin`.
 

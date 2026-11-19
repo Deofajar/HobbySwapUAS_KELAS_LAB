@@ -185,8 +185,8 @@ void main() {
     });
   });
 
-  test('B0: belum ada fitur yang memakai Firebase', () {
-    expect(fiturSiapFirebase, isEmpty);
+  test('B1: akun & verifikasi siap Firebase, bawaan tetap data contoh', () {
+    expect(fiturSiapFirebase, {FiturData.auth, FiturData.verifikasi});
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);
     }

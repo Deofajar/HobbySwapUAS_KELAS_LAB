@@ -40,6 +40,7 @@ const _$TipeNotifikasiEnumMap = {
   TipeNotifikasi.giliranChecklist: 'giliranChecklist',
   TipeNotifikasi.ulasanBaru: 'ulasanBaru',
   TipeNotifikasi.verifikasiDisetujui: 'verifikasiDisetujui',
+  TipeNotifikasi.verifikasiDitolak: 'verifikasiDitolak',
   TipeNotifikasi.sewaDibatalkan: 'sewaDibatalkan',
   TipeNotifikasi.barterDiminta: 'barterDiminta',
   TipeNotifikasi.laporanBaru: 'laporanBaru',

@@ -252,7 +252,9 @@ class _NotifRow extends StatelessWidget {
         colors.warning.withValues(alpha: 0.18),
         colors.warning,
       ),
-      TipeNotifikasi.pengajuanDitolak || TipeNotifikasi.sewaDibatalkan => (
+      TipeNotifikasi.pengajuanDitolak ||
+      TipeNotifikasi.sewaDibatalkan ||
+      TipeNotifikasi.verifikasiDitolak => (
         Icons.cancel_outlined,
         scheme.error.withValues(alpha: 0.15),
         scheme.error,

@@ -24,6 +24,7 @@ _User _$UserFromJson(Map<String, dynamic> json) => _User(
         json['statusVerifikasi'],
       ) ??
       StatusVerifikasi.belum,
+  alasanTolakKtm: json['alasanTolakKtm'] as String?,
   rating: (json['rating'] as num?)?.toDouble() ?? 0,
   jumlahUlasan: (json['jumlahUlasan'] as num?)?.toInt() ?? 0,
   jumlahBatalMendadak: (json['jumlahBatalMendadak'] as num?)?.toInt() ?? 0,
@@ -40,6 +41,7 @@ Map<String, dynamic> _$UserToJson(_User instance) => <String, dynamic>{
   'bio': instance.bio,
   'warnaAvatar': _$WarnaAvatarEnumMap[instance.warnaAvatar]!,
   'statusVerifikasi': _$StatusVerifikasiEnumMap[instance.statusVerifikasi]!,
+  'alasanTolakKtm': instance.alasanTolakKtm,
   'rating': instance.rating,
   'jumlahUlasan': instance.jumlahUlasan,
   'jumlahBatalMendadak': instance.jumlahBatalMendadak,
@@ -58,6 +60,7 @@ const _$StatusVerifikasiEnumMap = {
   StatusVerifikasi.belum: 'belum',
   StatusVerifikasi.menunggu: 'menunggu',
   StatusVerifikasi.terverifikasi: 'terverifikasi',
+  StatusVerifikasi.ditolak: 'ditolak',
 };
 
 _PublicUser _$PublicUserFromJson(Map<String, dynamic> json) => _PublicUser(

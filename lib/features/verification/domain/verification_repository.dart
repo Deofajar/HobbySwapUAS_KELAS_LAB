@@ -25,12 +25,17 @@ class VerificationException implements Exception {
 
 /// Kontrak verifikasi KTM untuk user yang sedang masuk.
 abstract interface class VerificationRepository {
-  /// Mengirim dokumen; mengembalikan status baru. Melempar [VerificationException].
+  /// Mengirim dokumen dari status belum/ditolak; mengembalikan status baru.
+  /// Melempar [VerificationException].
   Future<StatusVerifikasi> submit(
       VerificationPhoto ktmPhoto, VerificationPhoto selfiePhoto);
 
-  Future<StatusVerifikasi> statusFor(String userId);
+  /// Status terbaru [userId]; memancarkan ulang saat admin mengubahnya.
+  Stream<StatusVerifikasi> statusFor(String userId);
 
-  /// Hanya untuk debug build: anggap peninjau sudah menyetujui.
+  /// Hanya untuk debug build (data contoh): anggap peninjau sudah menyetujui.
   Future<StatusVerifikasi> debugApprove();
+
+  /// Hanya untuk debug build (data contoh): anggap peninjau menolak KTM.
+  Future<StatusVerifikasi> debugTolak(String alasan);
 }

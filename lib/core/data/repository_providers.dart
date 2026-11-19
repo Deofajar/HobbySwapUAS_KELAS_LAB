@@ -14,6 +14,7 @@ import '../../features/ai/data/fake_ai_repository.dart';
 import '../../features/ai/data/groq_ai_repository.dart';
 import '../../features/ai/domain/ai_repository.dart';
 import '../../features/auth/data/fake_auth_repository.dart';
+import '../../features/auth/data/firebase_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/booking/data/fake_booking_repository.dart';
 import '../../features/booking/domain/booking_repository.dart';
@@ -36,8 +37,10 @@ import '../../features/review/domain/review_repository.dart';
 import '../../features/support/data/fake_support_repository.dart';
 import '../../features/support/domain/support_repository.dart';
 import '../../features/verification/data/fake_verification_repository.dart';
+import '../../features/verification/data/firebase_verification_repository.dart';
 import '../../features/verification/domain/verification_repository.dart';
 import '../ai/groq_client.dart';
+import '../firebase/firebase_providers.dart';
 import '../storage/session_storage.dart';
 import '../utils/clock.dart';
 
@@ -65,7 +68,7 @@ enum FiturData {
 
 /// Fitur yang sudah punya implementasi Firebase. Setiap milestone menambahkan
 /// fiturnya sendiri di sini dan mengisi `firebase:` di provider-nya.
-const fiturSiapFirebase = <FiturData>{};
+const fiturSiapFirebase = <FiturData>{FiturData.auth, FiturData.verifikasi};
 
 /// Fitur [f] memakai Firebase saat ini.
 bool pakaiFirebase(FiturData f) =>
@@ -92,6 +95,11 @@ final authRepositoryProvider = Provider<AuthRepository>(
       storage: ref.watch(sessionStorageProvider),
       store: ref.watch(fakeAccountStoreProvider),
     ),
+    firebase: () => FirebaseAuthRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      storage: ref.watch(sessionStorageProvider),
+    ),
   ),
 );
 
@@ -102,6 +110,10 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
       storage: ref.watch(sessionStorageProvider),
       store: ref.watch(fakeAccountStoreProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
+    ),
+    firebase: () => FirebaseVerificationRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
     ),
   ),
 );

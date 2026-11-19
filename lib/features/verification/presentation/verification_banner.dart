@@ -29,6 +29,14 @@ class VerificationBanner extends ConsumerWidget {
           actionLabel: 'Lihat status',
           onAction: () => context.push(AppRoutes.verifikasiStatus),
         ),
+      StatusVerifikasi.ditolak => AppInfoNote(
+          key: const Key('verification-banner'),
+          icon: Icons.report_gmailerrorred_rounded,
+          message: 'KTM-mu belum bisa disetujui. Cek alasannya dan kirim '
+              'ulang, ya.',
+          actionLabel: 'Lihat alasan',
+          onAction: () => context.push(AppRoutes.verifikasiStatus),
+        ),
       _ => const SizedBox.shrink(),
     };
   }

@@ -6,6 +6,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_info_note.dart';
 import '../../../core/widgets/app_step_header.dart';
 import '../../../core/widgets/app_sticky_bottom.dart';
 import '../../../core/widgets/app_timeline.dart';
@@ -21,8 +22,10 @@ class VerifikasiStatusPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final colors = AppColors.of(context);
-    final active = ref.watch(authControllerProvider)?.statusVerifikasi ==
-        StatusVerifikasi.terverifikasi;
+    final user = ref.watch(authControllerProvider);
+    final active = user?.statusVerifikasi == StatusVerifikasi.terverifikasi;
+    final ditolak = user?.statusVerifikasi == StatusVerifikasi.ditolak;
+    final error = theme.colorScheme.error;
 
     return Scaffold(
       body: SafeArea(
@@ -46,15 +49,23 @@ class VerifikasiStatusPage extends ConsumerWidget {
                         width: AppSizes.statusArt,
                         height: AppSizes.statusArt,
                         decoration: BoxDecoration(
-                          color: colors.accentSoft,
+                          color: ditolak
+                              ? error.withValues(alpha: 0.15)
+                              : colors.accentSoft,
                           borderRadius:
                               BorderRadius.circular(AppRadius.sheet),
                         ),
                         child: Icon(
                           active
                               ? Icons.verified_rounded
-                              : Icons.hourglass_top_rounded,
-                          color: active ? colors.verified : colors.accentText,
+                              : ditolak
+                                  ? Icons.report_gmailerrorred_rounded
+                                  : Icons.hourglass_top_rounded,
+                          color: active
+                              ? colors.verified
+                              : ditolak
+                                  ? error
+                                  : colors.accentText,
                           size: AppSizes.iconTile,
                         ),
                       ),
@@ -66,7 +77,9 @@ class VerifikasiStatusPage extends ConsumerWidget {
                       child: Text(
                         active
                             ? 'Akunmu sudah aktif!'
-                            : 'KTM-mu sedang ditinjau',
+                            : ditolak
+                                ? 'KTM-mu belum bisa disetujui'
+                                : 'KTM-mu sedang ditinjau',
                         textAlign: TextAlign.center,
                         style: text.headlineMedium,
                       ),
@@ -76,12 +89,24 @@ class VerifikasiStatusPage extends ConsumerWidget {
                       active
                           ? 'Sekarang kamu bisa sewa dan menyewakan barang '
                               'dengan teman sekampus.'
-                          : 'Kami kabari lewat notifikasi begitu akunmu aktif. '
-                              'Biasanya kurang dari 1×24 jam.',
+                          : ditolak
+                              ? 'Perbaiki fotonya lalu kirim ulang. Tim kami '
+                                  'meninjau lagi secepatnya.'
+                              : 'Kami kabari lewat notifikasi begitu akunmu '
+                                  'aktif. Biasanya kurang dari 1×24 jam.',
                       textAlign: TextAlign.center,
                       style: text.bodyMedium
                           ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                     ),
+                    if (ditolak) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      AppInfoNote(
+                        key: const Key('alasan-tolak-ktm'),
+                        icon: Icons.info_outline_rounded,
+                        message: 'Alasan: '
+                            '${user?.alasanTolakKtm ?? 'Foto KTM kurang jelas.'}',
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.group),
                     Container(
                       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -96,8 +121,10 @@ class VerifikasiStatusPage extends ConsumerWidget {
                         const AppTimelineStep(
                             'Dokumen dikirim', AppTimelineState.done),
                         AppTimelineStep(
-                          'Ditinjau tim HobbySwap',
-                          active
+                          ditolak
+                              ? 'Ditinjau: perlu kirim ulang'
+                              : 'Ditinjau tim HobbySwap',
+                          active || ditolak
                               ? AppTimelineState.done
                               : AppTimelineState.current,
                         ),
@@ -115,8 +142,19 @@ class VerifikasiStatusPage extends ConsumerWidget {
             ),
             AppStickyBottom(
               children: [
+                if (ditolak) ...[
+                  AppButton(
+                    key: const Key('kirim-ulang-ktm'),
+                    label: 'Kirim ulang KTM',
+                    onPressed: () => context.go(AppRoutes.verifikasi),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
                 AppButton(
                   label: active ? 'Mulai jelajah' : 'Jelajah barang dulu',
+                  variant: ditolak
+                      ? AppButtonVariant.secondary
+                      : AppButtonVariant.primary,
                   onPressed: () => context.go(AppRoutes.beranda),
                 ),
                 const SizedBox(height: AppSpacing.sm),

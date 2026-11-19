@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_providers.dart';
@@ -10,7 +12,16 @@ final authControllerProvider =
 
 class AuthController extends Notifier<User?> {
   @override
-  User? build() => ref.read(authRepositoryProvider).currentUser;
+  User? build() {
+    final repo = ref.read(authRepositoryProvider);
+    // Perubahan dari server (mis. admin menyetujui KTM) langsung terlihat.
+    final langganan = repo.pantauUser().listen(
+      (user) => state = user,
+      onError: (Object _) {},
+    );
+    ref.onDispose(langganan.cancel);
+    return repo.currentUser;
+  }
 
   Future<User?> restoreSession() async =>
       state = await ref.read(authRepositoryProvider).restoreSession();

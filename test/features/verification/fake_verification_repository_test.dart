@@ -34,12 +34,12 @@ void main() {
   test('submit mengubah status belum → menunggu, terlihat di currentUser',
       () async {
     await auth.login('220402011', 'hobbyswap2026');
-    expect(await verification.statusFor('usr-002'), StatusVerifikasi.belum);
+    expect(await verification.statusFor('usr-002').first, StatusVerifikasi.belum);
 
     final status = await verification.submit(photo, photo);
 
     expect(status, StatusVerifikasi.menunggu);
-    expect(await verification.statusFor('usr-002'), StatusVerifikasi.menunggu);
+    expect(await verification.statusFor('usr-002').first, StatusVerifikasi.menunggu);
     expect(auth.currentUser?.statusVerifikasi, StatusVerifikasi.menunggu,
         reason: 'satu sumber kebenaran, tanpa login ulang');
   });

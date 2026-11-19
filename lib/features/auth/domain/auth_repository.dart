@@ -17,7 +17,21 @@ class AuthException implements Exception {
 abstract interface class AuthRepository {
   User? get currentUser;
 
-  /// [identifier] berupa email kampus atau NIM. Melempar [AuthException].
+  /// User yang sedang masuk setiap kali datanya berubah di server (mis. admin
+  /// menyetujui KTM). Data contoh tidak berubah sendiri, jadi boleh kosong.
+  Stream<User?> pantauUser();
+
+  /// Email kampus user yang sedang masuk sudah diverifikasi (syarat kirim KTM).
+  bool get emailTerverifikasi;
+
+  /// Mengirim ulang email verifikasi ke email kampus.
+  Future<void> kirimUlangVerifikasiEmail();
+
+  /// Memeriksa ulang ke server apakah email sudah diverifikasi.
+  Future<bool> periksaVerifikasiEmail();
+
+  /// [identifier] berupa email kampus (atau NIM untuk data contoh).
+  /// Melempar [AuthException].
   Future<User> login(String identifier, String password);
 
   Future<User> register({

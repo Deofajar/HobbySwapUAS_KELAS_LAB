@@ -108,6 +108,11 @@ class ProfilPage extends ConsumerWidget {
           AppRoutes.verifikasiStatus
         ),
       StatusVerifikasi.belum => (AppTeks.akunBelum, scheme.error, AppRoutes.verifikasi),
+      StatusVerifikasi.ditolak => (
+          AppTeks.akunDitolak,
+          scheme.error,
+          AppRoutes.verifikasiStatus
+        ),
     };
 
     final alatDemo = ref.watch(alatDemoRepositoryProvider);
@@ -266,17 +271,40 @@ class ProfilPage extends ConsumerWidget {
                     onTap: () => _resetDataContoh(context, ref),
                   ),
                 if (user.statusVerifikasi != StatusVerifikasi.terverifikasi)
-                  AppMenuRow(
-                    key: const Key('debug-setujui-ktm'),
-                    icon: Icons.verified_outlined,
-                    label: 'Simulasikan KTM disetujui',
-                    onTap: () async {
-                      await ref.read(verificationActionsProvider).debugApprove();
-                      if (context.mounted) {
-                        _snack(context, 'Akun disetujui (debug).');
-                      }
-                    },
-                  ),
+                  if (alatDemo == null)
+                    // Firebase: status KTM hanya diubah admin.
+                    const AppMenuRow(
+                      key: Key('debug-setujui-ktm'),
+                      icon: Icons.verified_outlined,
+                      label: 'Simulasikan KTM disetujui',
+                      value: 'Disetujui admin lewat Firebase Console',
+                    )
+                  else ...[
+                    AppMenuRow(
+                      key: const Key('debug-setujui-ktm'),
+                      icon: Icons.verified_outlined,
+                      label: 'Simulasikan KTM disetujui',
+                      onTap: () async {
+                        await ref.read(verificationActionsProvider).debugApprove();
+                        if (context.mounted) {
+                          _snack(context, 'Akun disetujui (debug).');
+                        }
+                      },
+                    ),
+                    if (user.statusVerifikasi == StatusVerifikasi.menunggu)
+                      AppMenuRow(
+                        key: const Key('debug-tolak-ktm'),
+                        icon: Icons.report_gmailerrorred_rounded,
+                        label: 'Simulasikan KTM ditolak',
+                        onTap: () async {
+                          await ref.read(verificationActionsProvider).debugTolak(
+                              'Foto KTM buram, tulisannya tidak terbaca.');
+                          if (context.mounted) {
+                            _snack(context, 'KTM ditolak (debug).');
+                          }
+                        },
+                      ),
+                  ],
                 AppMenuRow(
                   key: const Key('debug-balasan-otomatis'),
                   icon: Icons.smart_toy_outlined,
@@ -329,6 +357,11 @@ class _Header extends StatelessWidget {
           'Belum verifikasi',
           colors.surfaceAlt,
           theme.colorScheme.onSurfaceVariant
+        ),
+      StatusVerifikasi.ditolak => (
+          'KTM ditolak',
+          theme.colorScheme.error.withValues(alpha: 0.15),
+          theme.colorScheme.error
         ),
     };
 

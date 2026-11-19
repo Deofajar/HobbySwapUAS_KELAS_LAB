@@ -42,6 +42,14 @@ Future<void> requireVerified(
         'Lihat status',
         AppRoutes.verifikasiStatus,
       ),
+    StatusVerifikasi.ditolak => (
+        Icons.report_gmailerrorred_rounded,
+        'KTM-mu belum bisa disetujui',
+        '${user.alasanTolakKtm ?? 'Foto KTM kurang jelas.'} Kirim ulang foto '
+            'KTM dan selfie supaya bisa sewa dan menyewakan barang.',
+        'Kirim ulang KTM',
+        AppRoutes.verifikasi,
+      ),
   };
 
   if (user.statusVerifikasi == StatusVerifikasi.terverifikasi) {

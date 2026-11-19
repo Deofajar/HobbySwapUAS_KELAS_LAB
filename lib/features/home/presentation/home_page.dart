@@ -100,7 +100,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final items = ref.watch(homeItemsProvider);
     final status = user?.statusVerifikasi;
     final showBanner =
-        status == StatusVerifikasi.belum || status == StatusVerifikasi.menunggu;
+        status != null && status != StatusVerifikasi.terverifikasi;
 
     SliverPadding padded(Widget sliver) => SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageHome),

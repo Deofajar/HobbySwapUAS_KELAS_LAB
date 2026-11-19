@@ -11,6 +11,8 @@ import '../../../core/widgets/app_info_note.dart';
 import '../../../core/widgets/app_step_header.dart';
 import '../../../core/widgets/app_sticky_bottom.dart';
 import '../../../core/widgets/app_upload_slot.dart';
+import '../../auth/data/auth_providers.dart';
+import '../../auth/domain/auth_repository.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/verification_repository.dart';
@@ -35,7 +37,45 @@ class _VerifikasiPageState extends ConsumerState<VerifikasiPage> {
   bool _submitting = false;
   String? _errorMessage;
 
+  /// Firebase: KTM baru bisa dikirim setelah email kampus diverifikasi.
+  late bool _emailOk = ref.read(authRepositoryProvider).emailTerverifikasi;
+  bool _cekEmail = false;
+
   bool get _complete => _ktm != null && _selfie != null;
+
+  void _snack(String pesan) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(pesan)));
+
+  Future<void> _aksiEmail(Future<void> Function() aksi) async {
+    setState(() => _cekEmail = true);
+    try {
+      await aksi();
+    } on AuthException catch (e) {
+      if (mounted) _snack(e.message);
+    } catch (_) {
+      if (mounted) _snack(AppTeks.koneksiPutus);
+    } finally {
+      if (mounted) setState(() => _cekEmail = false);
+    }
+  }
+
+  Future<void> _kirimUlangEmail() => _aksiEmail(() async {
+        await ref.read(authRepositoryProvider).kirimUlangVerifikasiEmail();
+        if (mounted) {
+          _snack('Email verifikasi dikirim ulang. Cek juga folder spam.');
+        }
+      });
+
+  Future<void> _sudahVerifikasi() => _aksiEmail(() async {
+        final ok =
+            await ref.read(authRepositoryProvider).periksaVerifikasiEmail();
+        if (!mounted) return;
+        setState(() => _emailOk = ok);
+        if (!ok) {
+          _snack('Email belum terverifikasi. Buka tautan di email dulu, ya.');
+        }
+      });
 
   void _back() =>
       context.canPop() ? context.pop() : context.go(AppRoutes.beranda);
@@ -160,6 +200,15 @@ class _VerifikasiPageState extends ConsumerState<VerifikasiPage> {
                       const SizedBox(height: AppSpacing.lg),
                       _AccountLine(user: user),
                     ],
+                    if (!_emailOk && user != null) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      _EmailBelumTerverifikasi(
+                        email: user.email,
+                        sibuk: _cekEmail,
+                        onKirimUlang: _kirimUlangEmail,
+                        onSudah: _sudahVerifikasi,
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.xl),
                     AppUploadSlot(
                       key: const Key('slot-ktm'),
@@ -202,7 +251,7 @@ class _VerifikasiPageState extends ConsumerState<VerifikasiPage> {
                   key: const Key('verification-submit'),
                   label: 'Kirim untuk ditinjau',
                   isLoading: _submitting,
-                  onPressed: _complete ? _submit : null,
+                  onPressed: _complete && _emailOk ? _submit : null,
                 ),
                 if (_complete)
                   const SizedBox(height: AppSpacing.sm)
@@ -228,6 +277,51 @@ class _VerifikasiPageState extends ConsumerState<VerifikasiPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Syarat sebelum kirim KTM: email kampus sudah diverifikasi (satu-satunya
+/// bukti pemilik email kampus).
+class _EmailBelumTerverifikasi extends StatelessWidget {
+  const _EmailBelumTerverifikasi({
+    required this.email,
+    required this.sibuk,
+    required this.onKirimUlang,
+    required this.onSudah,
+  });
+
+  final String email;
+  final bool sibuk;
+  final VoidCallback onKirimUlang;
+  final VoidCallback onSudah;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('email-belum'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInfoNote(
+          icon: Icons.mark_email_unread_outlined,
+          message: 'Verifikasi email kampus dulu, ya. Kami sudah kirim tautan '
+              'ke $email. Buka tautannya (cek juga folder spam), lalu ketuk '
+              '"Sudah verifikasi".',
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          key: const Key('email-sudah'),
+          label: 'Sudah verifikasi',
+          variant: AppButtonVariant.secondary,
+          isLoading: sibuk,
+          onPressed: onSudah,
+        ),
+        TextButton(
+          key: const Key('email-kirim-ulang'),
+          onPressed: sibuk ? null : onKirimUlang,
+          child: const Text('Kirim ulang email'),
+        ),
+      ],
     );
   }
 }

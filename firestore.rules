@@ -107,7 +107,7 @@ service cloud.firestore {
       allow update: if masuk() && (
            (userId == saya() && (ubahProfil() || ajukanKtm() || tambahBatalMendadak() || hapusAkunSendiri()))
         || (userId != saya() && tambahRating())
-        || (admin() && hanyaUbah(['statusVerifikasi', 'alasanTolakKtm']))
+        || (admin() && hanyaUbah(['statusVerifikasi', 'alasanTolakKtm']) && statusDariAdmin())
       );
       allow delete: if false;
 
@@ -138,6 +138,15 @@ service cloud.firestore {
           && request.resource.data.statusVerifikasi == 'menunggu'
           && request.resource.data.get('alasanTolakKtm', null) == null
           && getAfter(pVerif(saya())).data.dikirimPada == request.time;
+      }
+      // Peninjauan KTM lewat halaman admin (Console melewati rules). Ditolak
+      // wajib disertai alasan; status lain mengosongkan alasan.
+      function statusDariAdmin() {
+        let d = request.resource.data;
+        return d.statusVerifikasi in ['belum', 'menunggu', 'terverifikasi', 'ditolak']
+          && (d.statusVerifikasi == 'ditolak'
+              ? teks(d.get('alasanTolakKtm', null), 3, 300)
+              : d.get('alasanTolakKtm', null) == null);
       }
       function tambahBatalMendadak() {
         return hanyaUbah(['jumlahBatalMendadak'])

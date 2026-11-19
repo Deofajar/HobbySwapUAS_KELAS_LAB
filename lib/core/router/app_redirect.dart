@@ -12,11 +12,15 @@ String? authRedirect({required String location, required StatusVerifikasi? statu
     return AppRoutes.public.contains(location) ? null : AppRoutes.login;
   }
   if (AppRoutes.guestOnly.contains(location)) return postAuthDestination(status);
-  final submitted = status != StatusVerifikasi.belum;
+  // Form KTM untuk yang belum mengirim atau ditolak; status untuk yang sudah
+  // mengirim (termasuk ditolak, supaya alasannya terbaca).
+  final submitted = status == StatusVerifikasi.menunggu ||
+      status == StatusVerifikasi.terverifikasi;
   if (location == AppRoutes.verifikasi && submitted) {
     return AppRoutes.verifikasiStatus;
   }
-  if (location == AppRoutes.verifikasiStatus && !submitted) {
+  if (location == AppRoutes.verifikasiStatus &&
+      status == StatusVerifikasi.belum) {
     return AppRoutes.verifikasi;
   }
   // Konfirmasi sewa hanya untuk akun terverifikasi (UI memakai requireVerified;

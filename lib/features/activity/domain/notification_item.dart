@@ -17,6 +17,7 @@ enum TipeNotifikasi {
   giliranChecklist,
   ulasanBaru,
   verifikasiDisetujui,
+  verifikasiDitolak,
   sewaDibatalkan,
   barterDiminta,
   laporanBaru,

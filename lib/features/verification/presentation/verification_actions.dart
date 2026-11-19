@@ -23,4 +23,9 @@ class VerificationActions {
     await _ref.read(verificationRepositoryProvider).debugApprove();
     _ref.read(authControllerProvider.notifier).refresh();
   }
+
+  Future<void> debugTolak(String alasan) async {
+    await _ref.read(verificationRepositoryProvider).debugTolak(alasan);
+    _ref.read(authControllerProvider.notifier).refresh();
+  }
 }

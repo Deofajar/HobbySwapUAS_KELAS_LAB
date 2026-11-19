@@ -26,6 +26,19 @@ class FakeAuthRepository implements AuthRepository {
   User? get currentUser =>
       _currentUserId == null ? null : _store.byId(_currentUserId!)?.user;
 
+  @override
+  Stream<User?> pantauUser() => const Stream.empty();
+
+  /// Akun contoh dianggap sudah memverifikasi email kampusnya.
+  @override
+  bool get emailTerverifikasi => true;
+
+  @override
+  Future<void> kirimUlangVerifikasiEmail() async {}
+
+  @override
+  Future<bool> periksaVerifikasiEmail() async => true;
+
   Future<User> _startSession(User user) async {
     await _storage.saveSession(user.id);
     _currentUserId = user.id;
