@@ -1,0 +1,825 @@
+rules_version = '2';
+
+// HobbySwap — Cloud Firestore Security Rules.
+// Backend tanpa server: rules inilah "server"-nya. Penjelasan tiap blok ada di
+// docs/firebase/aturan-firestore.md, model datanya di docs/firebase/model-firestore.md.
+//
+// STATUS: draf. Belum pernah dijalankan di emulator. B0 wajib menjalankannya,
+// memperbaiki kesalahan sintaks, dan menambah tes di tool/rules-test.
+// Setiap milestone hanya mengubah bagiannya sendiri (lihat penanda BAGIAN).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ================================================================
+    // BAGIAN 0 — Helper umum (B0)
+    // ================================================================
+
+    function pUser(u) { return /databases/$(database)/documents/users/$(u); }
+    function pAkun(u) { return /databases/$(database)/documents/users/$(u)/privat/akun; }
+    function pNim(n) { return /databases/$(database)/documents/nim/$(n); }
+    function pVerif(u) { return /databases/$(database)/documents/verifikasi/$(u); }
+    function pAdmin(u) { return /databases/$(database)/documents/admins/$(u); }
+    function pItem(i) { return /databases/$(database)/documents/items/$(i); }
+    function pJadwal(i) { return /databases/$(database)/documents/jadwal/$(i); }
+    function pBooking(b) { return /databases/$(database)/documents/bookings/$(b); }
+    function pChecklist(b, c) { return /databases/$(database)/documents/bookings/$(b)/checklists/$(c); }
+    function pReview(r) { return /databases/$(database)/documents/reviews/$(r); }
+    function pThread(t) { return /databases/$(database)/documents/threads/$(t); }
+    function pLaporan(l) { return /databases/$(database)/documents/laporan/$(l); }
+
+    function masuk() { return request.auth != null; }
+    function saya() { return request.auth.uid; }
+
+    function emailKampus() {
+      return masuk()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('^[a-z0-9._%+-]+@students[.]usu[.]ac[.]id$');
+    }
+    function emailTerverifikasi() { return request.auth.token.email_verified == true; }
+    function admin() { return masuk() && exists(pAdmin(saya())); }
+    function akunTerverifikasi() {
+      return emailKampus() && get(pUser(saya())).data.statusVerifikasi == 'terverifikasi';
+    }
+
+    function hanyaUbah(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function teks(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function teksOpsional(v, max) { return v == null || (v is string && v.size() <= max); }
+    function bilangan(v, min, max) { return v is int && v >= min && v <= max; }
+
+    // --- Tanggal. Semua aturan hari memakai WIB (UTC+7). ---
+    function wib(ts) { return ts + duration.value(7, 'h'); }
+    function duaDigit(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function tglStr(ts) {
+      let w = wib(ts);
+      return string(w.year()) + '-' + duaDigit(w.month()) + '-' + duaDigit(w.day());
+    }
+    function hariIni() { return tglStr(request.time); }
+    function tengahMalamWib(ts) {
+      let w = wib(ts);
+      return w.hours() == 0 && w.minutes() == 0 && w.seconds() == 0;
+    }
+    // Hari lewat tanggal kembali. kembaliTs = 00.00 WIB tanggal kembali,
+    // jadi sepanjang hari kembali hasilnya 0, besoknya 1.
+    function hariTelat(kembaliTs) {
+      let s = (request.time - kembaliTs).seconds();
+      return s < 86400 ? 0 : math.floor(s / 86400);
+    }
+
+    // --- Enum (samakan dengan lib/features/*/domain) ---
+    function kategori() { return ['kamera', 'camping', 'olahraga', 'musik', 'game', 'lainnya']; }
+    function warnaAvatar() { return ['hijau', 'pinus', 'biru', 'ungu', 'coklat', 'bata']; }
+    function tipeNotifikasi() {
+      return ['pengajuanBaru', 'pengajuanDisetujui', 'pengajuanDitolak', 'pengingatAmbil',
+              'pengingatKembali', 'terlambat', 'giliranChecklist', 'ulasanBaru',
+              'verifikasiDisetujui', 'verifikasiDitolak', 'sewaDibatalkan', 'barterDiminta',
+              'laporanBaru', 'laporanDitanggapi'];
+    }
+    function tipePribadi() {
+      return ['pengingatAmbil', 'pengingatKembali', 'terlambat', 'verifikasiDisetujui', 'verifikasiDitolak'];
+    }
+    function kejadianSewa() {
+      return ['dikirim', 'disetujui', 'ditolak', 'serahTerima', 'pengembalian', 'dibatalkan',
+              'barterDikirim', 'barterDiminta', 'barterDisetujui'];
+    }
+    // TODO B4: salin daftar tag ulasan yang diizinkan dari kode aplikasi.
+    function tagUlasan() { return ['TODO_ISI_DARI_KODE']; }
+    function kunciBooking() {
+      return ['itemId', 'penyewaId', 'pemilikId', 'pihak', 'jenis', 'mulai', 'kembali',
+              'mulaiTs', 'kembaliTs', 'lama', 'hari', 'hargaPerHariSnapshot', 'totalHarga',
+              'status', 'pesan', 'dibuatPada', 'alasanTolak', 'statusBayar', 'metodeBayar',
+              'dibayarPada', 'dendaPerHariSnapshot', 'dendaTerlambat', 'dibatalkanOleh',
+              'alasanBatal', 'itemTawaranId', 'perluTanggapanPengaju',
+              'dendaTawaranPerHariSnapshot', 'dendaTawaran', 'disetujuiPada', 'ditolakPada',
+              'dibatalkanPada', 'berlangsungPada', 'selesaiPada'];
+    }
+
+    // ================================================================
+    // BAGIAN 1 — Akun, verifikasi, notifikasi, favorit (B1, B5)
+    // ================================================================
+
+    match /users/{userId} {
+      allow read: if masuk();
+      allow create: if emailKampus() && userId == saya() && userBaruValid();
+      allow update: if masuk() && (
+           (userId == saya() && (ubahProfil() || ajukanKtm() || tambahBatalMendadak() || hapusAkunSendiri()))
+        || (userId != saya() && tambahRating())
+        || (admin() && hanyaUbah(['statusVerifikasi', 'alasanTolakKtm']))
+      );
+      allow delete: if false;
+
+      function userBaruValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nama', 'prodi', 'fakultas', 'bio', 'warnaAvatar', 'fotoProfil',
+                                 'statusVerifikasi', 'alasanTolakKtm', 'totalBintang', 'jumlahUlasan',
+                                 'ulasanTerakhir', 'jumlahBatalMendadak', 'dibuatPada', 'dihapusPada'])
+          && teks(d.nama, 3, 40)
+          && d.warnaAvatar in warnaAvatar()
+          && teksOpsional(d.get('bio', null), 120)
+          && d.statusVerifikasi == 'belum'
+          && d.totalBintang == 0 && d.jumlahUlasan == 0 && d.jumlahBatalMendadak == 0
+          && d.dibuatPada == request.time
+          && d.get('dihapusPada', null) == null
+          && existsAfter(pAkun(userId));
+      }
+      function ubahProfil() {
+        let d = request.resource.data;
+        return hanyaUbah(['nama', 'bio', 'warnaAvatar', 'fotoProfil', 'prodi', 'fakultas'])
+          && teks(d.nama, 3, 40)
+          && teksOpsional(d.get('bio', null), 120)
+          && d.warnaAvatar in warnaAvatar();
+      }
+      function ajukanKtm() {
+        return hanyaUbah(['statusVerifikasi', 'alasanTolakKtm'])
+          && resource.data.statusVerifikasi in ['belum', 'ditolak']
+          && request.resource.data.statusVerifikasi == 'menunggu'
+          && request.resource.data.get('alasanTolakKtm', null) == null
+          && getAfter(pVerif(saya())).data.dikirimPada == request.time;
+      }
+      function tambahBatalMendadak() {
+        return hanyaUbah(['jumlahBatalMendadak'])
+          && request.resource.data.jumlahBatalMendadak == resource.data.jumlahBatalMendadak + 1;
+      }
+      function hapusAkunSendiri() {
+        return hanyaUbah(['dihapusPada']) && request.resource.data.dihapusPada == request.time;
+      }
+      // Dipanggil dalam batch yang sama dengan pembuatan ulasan (BAGIAN 4).
+      function tambahRating() {
+        let d = request.resource.data;
+        let rid = d.ulasanTerakhir;
+        let r = getAfter(pReview(rid)).data;
+        return hanyaUbah(['totalBintang', 'jumlahUlasan', 'ulasanTerakhir'])
+          && !exists(pReview(rid))
+          && r.keUserId == userId && r.dariUserId == saya()
+          && d.jumlahUlasan == resource.data.jumlahUlasan + 1
+          && d.totalBintang == resource.data.totalBintang + r.bintang;
+      }
+
+      match /privat/{docId} {
+        allow read: if masuk() && (userId == saya() || admin());
+        allow create: if emailKampus() && userId == saya() && docId == 'akun'
+          && request.resource.data.keys().hasOnly(['nim', 'email'])
+          && request.resource.data.nim is string
+          && request.resource.data.nim.matches('^[0-9]{9}$')
+          && request.resource.data.email == request.auth.token.email.lower()
+          && getAfter(pNim(request.resource.data.nim)).data.uid == saya();
+        allow update, delete: if false;
+      }
+
+      // B5
+      match /notifikasi/{notifId} {
+        allow read: if masuk() && userId == saya();
+        allow update: if masuk() && userId == saya() && hanyaUbah(['sudahDibaca', 'dihapusPada']);
+        allow delete: if false;
+        allow create: if masuk() && notifValid() && (
+             (userId == saya() && request.resource.data.tipe in tipePribadi())
+          || (request.resource.data.get('bookingId', null) is string
+              && antarPihakBooking(request.resource.data.bookingId))
+          || (request.resource.data.get('laporanId', null) is string
+              && antarPihakLaporan(request.resource.data.laporanId))
+        );
+
+        function notifValid() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['tipe', 'judul', 'isi', 'tanggal', 'sudahDibaca', 'tautan',
+                                   'bookingId', 'laporanId', 'dihapusPada'])
+            && d.tipe in tipeNotifikasi()
+            && teks(d.judul, 1, 80) && teks(d.isi, 1, 300)
+            && d.tanggal == request.time
+            && d.sudahDibaca == false
+            && d.get('dihapusPada', null) == null;
+        }
+        function antarPihakBooking(bid) {
+          let b = getAfter(pBooking(bid)).data;
+          return saya() in b.pihak && userId in b.pihak && userId != saya();
+        }
+        function antarPihakLaporan(lid) {
+          let l = getAfter(pLaporan(lid)).data;
+          return (saya() == l.pelaporId && userId == l.terlaporId)
+              || (saya() == l.terlaporId && userId == l.pelaporId);
+        }
+      }
+
+      // B2
+      match /favorit/{itemId} {
+        allow read, delete: if masuk() && userId == saya();
+        allow create: if masuk() && userId == saya()
+          && request.resource.data.keys().hasOnly(['ditandaiPada'])
+          && request.resource.data.ditandaiPada == request.time;
+        allow update: if false;
+      }
+    }
+
+    match /nim/{nim} {
+      allow get: if masuk();
+      allow list: if false;
+      allow create: if emailKampus()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == saya()
+        && nim.matches('^[0-9]{9}$')
+        && getAfter(pAkun(saya())).data.nim == nim;
+      allow update, delete: if false;
+    }
+
+    match /verifikasi/{userId} {
+      allow read: if masuk() && (userId == saya() || admin());
+      allow create, update: if emailKampus() && userId == saya() && emailTerverifikasi()
+        && request.resource.data.keys().hasOnly(['ktmPath', 'selfiePath', 'dikirimPada'])
+        && teks(request.resource.data.ktmPath, 1, 300)
+        && teks(request.resource.data.selfiePath, 1, 300)
+        && request.resource.data.dikirimPada == request.time
+        && get(pUser(saya())).data.statusVerifikasi in ['belum', 'ditolak'];
+      allow delete: if false;
+    }
+
+    match /admins/{userId} {
+      allow get: if masuk() && userId == saya();
+      allow list, write: if false;
+    }
+
+    // ================================================================
+    // BAGIAN 2 — Barang dan jadwal (B2)
+    // ================================================================
+
+    match /items/{itemId} {
+      allow read: if masuk();
+      allow create: if akunTerverifikasi() && itemBaruValid();
+      allow update: if masuk() && (ubahOlehPemilik() || ubahStatusPinjam());
+      allow delete: if false; // hapus lunak lewat dihapusPada
+
+      function isiValid(d) {
+        return teks(d.judul, 3, 60)
+          && teks(d.deskripsi, 20, 500)
+          && d.kategori in kategori()
+          && bilangan(d.hargaPerHari, 5000, 1000000)
+          && bilangan(d.dendaPerHari, 0, 1000000)
+          && teks(d.lokasiKampus, 1, 100)
+          && d.daftarFoto is list && d.daftarFoto.size() <= 8
+          && d.aktif is bool
+          && d.bisaBarter is bool
+          && d.minatBarter is list && d.minatBarter.toSet().hasOnly(kategori())
+          && d.kataKunci is list && d.kataKunci.size() <= 60;
+      }
+      function itemBaruValid() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ownerId', 'judul', 'deskripsi', 'kategori', 'hargaPerHari',
+                                 'dendaPerHari', 'lokasiKampus', 'daftarFoto', 'aktif', 'bisaBarter',
+                                 'minatBarter', 'kataKunci', 'jumlahDisewa', 'sedangDipinjam',
+                                 'dipinjamSampai', 'dipinjamJenis', 'transaksiTerakhir',
+                                 'dibuatPada', 'dihapusPada'])
+          && isiValid(d)
+          && d.ownerId == saya()
+          && d.jumlahDisewa == 0
+          && d.get('sedangDipinjam', null) == null
+          && d.get('dihapusPada', null) == null
+          && d.dibuatPada == request.time
+          && existsAfter(pJadwal(itemId));
+      }
+      function ubahOlehPemilik() {
+        let d = request.resource.data;
+        let o = resource.data;
+        return o.ownerId == saya()
+          && hanyaUbah(['judul', 'deskripsi', 'kategori', 'hargaPerHari', 'dendaPerHari',
+                        'lokasiKampus', 'daftarFoto', 'aktif', 'bisaBarter', 'minatBarter',
+                        'kataKunci', 'dihapusPada'])
+          && isiValid(d)
+          && (d.get('dihapusPada', null) == o.get('dihapusPada', null)
+              || (o.get('dihapusPada', null) == null && d.dihapusPada == request.time && d.aktif == false));
+      }
+      // Pihak sewa menandai barang sedang dipinjam / selesai dipinjam,
+      // dalam transaksi yang sama dengan perubahan status sewa.
+      function ubahStatusPinjam() {
+        let d = request.resource.data;
+        let bid = d.transaksiTerakhir;
+        let sb = get(pBooking(bid)).data;
+        let ss = getAfter(pBooking(bid)).data;
+        return saya() in ss.pihak
+          && (ss.itemId == itemId || ss.get('itemTawaranId', null) == itemId)
+          && hanyaUbah(['sedangDipinjam', 'dipinjamSampai', 'dipinjamJenis', 'jumlahDisewa', 'transaksiTerakhir'])
+          && (
+            (sb.status == 'disetujui' && ss.status == 'berlangsung'
+              && d.sedangDipinjam == bid && d.dipinjamSampai == ss.kembali && d.dipinjamJenis == ss.jenis
+              && d.jumlahDisewa == resource.data.jumlahDisewa)
+            ||
+            (sb.status == 'berlangsung' && ss.status == 'selesai'
+              && d.sedangDipinjam == null && d.dipinjamSampai == null && d.dipinjamJenis == null
+              && d.jumlahDisewa == resource.data.jumlahDisewa + 1)
+          );
+      }
+    }
+
+    // Kunci tanggal. Inti pencegah sewa ganda: kunci hari yang sudah terisi
+    // tidak bisa ditimpa (changedKeys kosong), dan hanya bisa ditambah/dilepas
+    // bersamaan dengan perubahan status sewa pemiliknya.
+    match /jadwal/{itemId} {
+      allow read: if masuk();
+      allow create: if masuk()
+        && getAfter(pItem(itemId)).data.ownerId == saya()
+        && request.resource.data.keys().hasOnly(['ownerId', 'hari', 'blokir', 'oleh', 'diperbarui'])
+        && request.resource.data.ownerId == saya()
+        && request.resource.data.hari.size() == 0
+        && request.resource.data.blokir is map;
+      allow update: if masuk() && (blokirPemilik() || kunciLewatBooking());
+      allow delete: if false;
+
+      function blokirPemilik() {
+        return resource.data.ownerId == saya() && hanyaUbah(['blokir', 'diperbarui']);
+      }
+      function kunciLewatBooking() {
+        let bid = request.resource.data.oleh;
+        let sb = get(pBooking(bid)).data;
+        let ss = getAfter(pBooking(bid)).data;
+        let beda = request.resource.data.hari.diff(resource.data.hari);
+        return saya() in ss.pihak
+          && (ss.itemId == itemId || ss.get('itemTawaranId', null) == itemId)
+          && hanyaUbah(['hari', 'oleh', 'diperbarui'])
+          && beda.changedKeys().size() == 0
+          && (
+            (sb.status == 'menunggu' && ss.status == 'disetujui'
+              && beda.removedKeys().size() == 0 && beda.addedKeys() == ss.hari.toSet())
+            ||
+            (sb.status == 'disetujui' && ss.status == 'dibatalkan'
+              && beda.addedKeys().size() == 0 && beda.removedKeys() == ss.hari.toSet())
+          );
+      }
+    }
+
+    // ================================================================
+    // BAGIAN 3 — Sewa dan barter (B3, B6) + checklist (B4)
+    // ================================================================
+
+    match /bookings/{bookingId} {
+      allow read: if masuk()
+        && (resource.data.penyewaId == saya() || resource.data.pemilikId == saya());
+      allow create: if akunTerverifikasi() && (sewaBaru() || barterBaru());
+      allow update: if masuk() && saya() in resource.data.pihak && (
+           setujui() || setujuiCounter() || tolak() || tolakKedaluwarsa() || batalPengaju()
+        || batalSetelahDisetujui() || mulaiBerlangsung() || selesai()
+        || catatBayar() || catatDenda() || counterBarter()
+      );
+      allow delete: if false;
+
+      // ---------- Membuat ----------
+      function rentangValid(d) {
+        return bilangan(d.lama, 1, 14)
+          && d.mulaiTs is timestamp && d.kembaliTs is timestamp
+          && tengahMalamWib(d.mulaiTs)
+          && d.kembaliTs == d.mulaiTs + duration.value(d.lama - 1, 'd')
+          && d.mulai == tglStr(d.mulaiTs) && d.kembali == tglStr(d.kembaliTs)
+          && d.mulai >= hariIni()
+          && d.hari is list && d.hari.size() == d.lama
+          && d.hari[0] == d.mulai && d.hari[d.lama - 1] == d.kembali;
+      }
+      // Hanya ujung rentang yang bisa diperiksa rules (tanpa perulangan).
+      // Hari di tengah dijaga oleh transaksi approve + rules jadwal.
+      function ujungBebas(idBarang, d) {
+        let j = get(pJadwal(idBarang)).data;
+        return !(d.mulai in j.hari) && !(d.kembali in j.hari)
+          && !(d.mulai in j.blokir) && !(d.kembali in j.blokir);
+      }
+      function dasarBaru(d) {
+        return d.keys().hasOnly(kunciBooking())
+          && d.penyewaId == saya()
+          && d.pemilikId != saya()
+          && d.pihak == [d.penyewaId, d.pemilikId]
+          && d.status == 'menunggu'
+          && d.statusBayar == 'belum'
+          && d.dendaTerlambat == 0 && d.dendaTawaran == 0
+          && d.dendaPerHariSnapshot == 0 && d.dendaTawaranPerHariSnapshot == 0
+          && d.perluTanggapanPengaju == false
+          && d.dibuatPada == request.time
+          && teksOpsional(d.get('pesan', null), 300)
+          && rentangValid(d);
+      }
+      function sewaBaru() {
+        let d = request.resource.data;
+        let it = get(pItem(d.itemId)).data;
+        return dasarBaru(d) && d.jenis == 'sewa'
+          && d.pemilikId == it.ownerId
+          && it.aktif == true && it.get('dihapusPada', null) == null
+          && d.hargaPerHariSnapshot == it.hargaPerHari
+          && d.totalHarga == it.hargaPerHari * d.lama
+          && d.get('itemTawaranId', null) == null
+          && ujungBebas(d.itemId, d);
+      }
+      // B6
+      function barterBaru() {
+        let d = request.resource.data;
+        let it = get(pItem(d.itemId)).data;
+        let tw = get(pItem(d.itemTawaranId)).data;
+        return dasarBaru(d) && d.jenis == 'barter'
+          && d.pemilikId == it.ownerId
+          && it.aktif == true && it.get('dihapusPada', null) == null && it.bisaBarter == true
+          && tw.ownerId == saya() && tw.aktif == true && tw.get('dihapusPada', null) == null
+          && d.itemTawaranId != d.itemId
+          && d.totalHarga == 0 && d.hargaPerHariSnapshot == 0
+          && ujungBebas(d.itemId, d) && ujungBebas(d.itemTawaranId, d);
+      }
+
+      // ---------- Menyetujui ----------
+      function terkunciDi(idBarang) {
+        let h = getAfter(pJadwal(idBarang)).data.hari;
+        return h.get(resource.data.mulai, '') == bookingId
+            && h.get(resource.data.kembali, '') == bookingId;
+      }
+      function lepasDi(idBarang) {
+        let h = getAfter(pJadwal(idBarang)).data.hari;
+        return h.get(resource.data.mulai, '') != bookingId
+            && h.get(resource.data.kembali, '') != bookingId;
+      }
+      function siapDisetujui() {
+        let o = resource.data;
+        let d = request.resource.data;
+        let it = get(pItem(o.itemId)).data;
+        return o.status == 'menunggu' && d.status == 'disetujui'
+          && o.mulai >= hariIni()
+          && it.get('dihapusPada', null) == null
+          && d.disetujuiPada == request.time
+          && d.dendaPerHariSnapshot == it.dendaPerHari
+          && terkunciDi(o.itemId)
+          && (o.jenis == 'sewa'
+              ? d.dendaTawaranPerHariSnapshot == 0
+              : (d.dendaTawaranPerHariSnapshot == get(pItem(o.itemTawaranId)).data.dendaPerHari
+                 && terkunciDi(o.itemTawaranId)));
+      }
+      function setujui() {
+        return saya() == resource.data.pemilikId
+          && resource.data.perluTanggapanPengaju == false
+          && hanyaUbah(['status', 'disetujuiPada', 'dendaPerHariSnapshot', 'dendaTawaranPerHariSnapshot'])
+          && siapDisetujui();
+      }
+      // B6
+      function setujuiCounter() {
+        return saya() == resource.data.penyewaId
+          && resource.data.jenis == 'barter'
+          && resource.data.perluTanggapanPengaju == true
+          && request.resource.data.perluTanggapanPengaju == false
+          && hanyaUbah(['status', 'perluTanggapanPengaju', 'disetujuiPada',
+                        'dendaPerHariSnapshot', 'dendaTawaranPerHariSnapshot'])
+          && siapDisetujui();
+      }
+
+      // ---------- Menolak dan membatalkan ----------
+      function tolak() {
+        let o = resource.data;
+        let d = request.resource.data;
+        return saya() == o.pemilikId && o.status == 'menunggu' && o.perluTanggapanPengaju == false
+          && d.status == 'ditolak' && teks(d.alasanTolak, 3, 300) && d.ditolakPada == request.time
+          && hanyaUbah(['status', 'alasanTolak', 'ditolakPada']);
+      }
+      // Pengajuan yang tanggal mulainya sudah lewat: siapa pun dari kedua pihak boleh menutupnya.
+      function tolakKedaluwarsa() {
+        let o = resource.data;
+        let d = request.resource.data;
+        return o.status == 'menunggu' && o.mulai < hariIni()
+          && d.status == 'ditolak' && d.alasanTolak == 'Kedaluwarsa' && d.ditolakPada == request.time
+          && hanyaUbah(['status', 'alasanTolak', 'ditolakPada']);
+      }
+      function batalPengaju() {
+        let o = resource.data;
+        let d = request.resource.data;
+        return saya() == o.penyewaId && o.status == 'menunggu'
+          && d.status == 'dibatalkan' && d.dibatalkanOleh == saya() && d.dibatalkanPada == request.time
+          && hanyaUbah(['status', 'dibatalkanOleh', 'dibatalkanPada', 'alasanBatal']);
+      }
+      function batalSetelahDisetujui() {
+        let o = resource.data;
+        let d = request.resource.data;
+        // Hari H sampai tanggal kembali = mendadak. Lewat tanggal kembali
+        // (barang tidak pernah diambil) boleh dibatalkan tanpa tercatat.
+        let mendadak = hariIni() >= o.mulai && hariIni() <= o.kembali;
+        return o.status == 'disetujui'
+          && d.status == 'dibatalkan' && d.dibatalkanOleh == saya() && d.dibatalkanPada == request.time
+          && teks(d.alasanBatal, 3, 300)
+          && hanyaUbah(['status', 'dibatalkanOleh', 'dibatalkanPada', 'alasanBatal'])
+          && lepasDi(o.itemId)
+          && (o.jenis == 'sewa' || lepasDi(o.itemTawaranId))
+          && (!mendadak
+              || getAfter(pUser(saya())).data.jumlahBatalMendadak
+                 == get(pUser(saya())).data.jumlahBatalMendadak + 1);
+      }
+
+      // ---------- Serah terima (B4) ----------
+      function checklistBeres(tahap, idBarang) {
+        let c = getAfter(pChecklist(bookingId, tahap + '_' + idBarang)).data;
+        return c.disetujuiPemilik == true && c.disetujuiPenyewa == true;
+      }
+      function mulaiBerlangsung() {
+        let o = resource.data;
+        return o.status == 'disetujui'
+          && request.resource.data.status == 'berlangsung'
+          && request.resource.data.berlangsungPada == request.time
+          && hanyaUbah(['status', 'berlangsungPada'])
+          && checklistBeres('awal', o.itemId)
+          && (o.jenis == 'sewa' || checklistBeres('awal', o.itemTawaranId));
+      }
+      function selesai() {
+        let o = resource.data;
+        return o.status == 'berlangsung'
+          && request.resource.data.status == 'selesai'
+          && request.resource.data.selesaiPada == request.time
+          && hanyaUbah(['status', 'selesaiPada'])
+          && checklistBeres('akhir', o.itemId)
+          && (o.jenis == 'sewa' || checklistBeres('akhir', o.itemTawaranId));
+      }
+
+      // ---------- Pembayaran dan denda ----------
+      function catatBayar() {
+        let o = resource.data;
+        let d = request.resource.data;
+        let cl = pChecklist(bookingId, 'awal_' + o.itemId);
+        return saya() == o.pemilikId && o.jenis == 'sewa'
+          && o.status in ['disetujui', 'berlangsung']
+          && hanyaUbah(['statusBayar', 'metodeBayar', 'dibayarPada'])
+          && d.statusBayar in ['belum', 'lunas']
+          && (d.statusBayar == 'belum'
+              || (d.metodeBayar in ['tunai', 'transfer'] && d.dibayarPada == request.time))
+          // lunas → belum hanya sebelum pemilik menyetujui checklist awal
+          && (!(o.statusBayar == 'lunas' && d.statusBayar == 'belum')
+              || (o.status == 'disetujui'
+                  && (!exists(cl) || get(cl).data.disetujuiPemilik == false)));
+      }
+      function catatDenda() {
+        let o = resource.data;
+        let d = request.resource.data;
+        return o.status == 'berlangsung' && (
+             (saya() == o.pemilikId && hanyaUbah(['dendaTerlambat'])
+               && bilangan(d.dendaTerlambat, 0, 100000000))
+          || (o.jenis == 'barter' && saya() == o.penyewaId && hanyaUbah(['dendaTawaran'])
+               && bilangan(d.dendaTawaran, 0, 100000000))
+        );
+      }
+
+      // ---------- Counter barter (B6) ----------
+      function counterBarter() {
+        let o = resource.data;
+        let d = request.resource.data;
+        let tw = get(pItem(d.itemTawaranId)).data;
+        let j = get(pJadwal(d.itemTawaranId)).data;
+        return saya() == o.pemilikId && o.jenis == 'barter'
+          && o.status == 'menunggu' && o.perluTanggapanPengaju == false
+          && hanyaUbah(['itemTawaranId', 'perluTanggapanPengaju'])
+          && d.perluTanggapanPengaju == true
+          && d.itemTawaranId != o.itemTawaranId && d.itemTawaranId != o.itemId
+          && tw.ownerId == o.penyewaId && tw.aktif == true && tw.get('dihapusPada', null) == null
+          && !(o.mulai in j.hari) && !(o.kembali in j.hari);
+      }
+
+      // ---------- Checklist (B4) ----------
+      match /checklists/{checklistId} {
+        function bk() { return get(pBooking(bookingId)).data; }
+
+        allow read: if masuk() && saya() in bk().pihak;
+        allow create: if masuk() && checklistBaru();
+        allow update: if masuk() && (ubahIsiChecklist() || setujuiChecklist());
+        allow delete: if false;
+
+        function peranBenar(d, b) {
+          return (d.itemId == b.itemId
+                   && d.pemilikBarangId == b.pemilikId && d.peminjamId == b.penyewaId)
+              || (b.jenis == 'barter' && d.itemId == b.itemTawaranId
+                   && d.pemilikBarangId == b.penyewaId && d.peminjamId == b.pemilikId);
+        }
+        function tahapTerbuka(tahap, b) {
+          return (tahap == 'awal' && b.status == 'disetujui')
+              || (tahap == 'akhir' && b.status == 'berlangsung');
+        }
+        function checklistBaru() {
+          let d = request.resource.data;
+          let b = bk();
+          return saya() in b.pihak
+            && d.keys().hasOnly(['tahap', 'itemId', 'pemilikBarangId', 'peminjamId', 'daftarKondisi',
+                                 'catatan', 'disetujuiPemilik', 'disetujuiPenyewa',
+                                 'disetujuiPemilikPada', 'disetujuiPenyewaPada'])
+            && d.tahap in ['awal', 'akhir']
+            && checklistId == d.tahap + '_' + d.itemId
+            && peranBenar(d, b) && tahapTerbuka(d.tahap, b)
+            && d.daftarKondisi is list && d.daftarKondisi.size() == 5
+            && d.disetujuiPemilik == false && d.disetujuiPenyewa == false;
+        }
+        function labelSama(a, b) {
+          return a[0].label == b[0].label && a[1].label == b[1].label && a[2].label == b[2].label
+              && a[3].label == b[3].label && a[4].label == b[4].label;
+        }
+        // Mengubah isi membatalkan semua persetujuan. Setelah dua pihak setuju, terkunci.
+        function ubahIsiChecklist() {
+          let o = resource.data;
+          let d = request.resource.data;
+          return saya() in [o.pemilikBarangId, o.peminjamId]
+            && !(o.disetujuiPemilik && o.disetujuiPenyewa)
+            && tahapTerbuka(o.tahap, bk())
+            && hanyaUbah(['daftarKondisi', 'catatan', 'disetujuiPemilik', 'disetujuiPenyewa',
+                          'disetujuiPemilikPada', 'disetujuiPenyewaPada'])
+            && d.daftarKondisi.size() == 5 && labelSama(d.daftarKondisi, o.daftarKondisi)
+            && teksOpsional(d.get('catatan', null), 500)
+            && d.disetujuiPemilik == false && d.disetujuiPenyewa == false
+            && d.get('disetujuiPemilikPada', null) == null
+            && d.get('disetujuiPenyewaPada', null) == null;
+        }
+        function fotoAda(k) { return k.get('foto', null) != null; }
+        function jumlahFoto(dk) {
+          return (fotoAda(dk[0]) ? 1 : 0) + (fotoAda(dk[1]) ? 1 : 0) + (fotoAda(dk[2]) ? 1 : 0)
+               + (fotoAda(dk[3]) ? 1 : 0) + (fotoAda(dk[4]) ? 1 : 0);
+        }
+        function semuaDicek(dk) {
+          return dk[0].dicek && dk[1].dicek && dk[2].dicek && dk[3].dicek && dk[4].dicek;
+        }
+        function syaratDasar(c) {
+          return jumlahFoto(c.daftarKondisi) >= 2
+            && (semuaDicek(c.daftarKondisi) || teks(c.get('catatan', ''), 1, 500));
+        }
+        function syaratPemilik(c, b) {
+          return c.tahap == 'awal'
+            ? (b.jenis == 'barter' || b.statusBayar == 'lunas')
+            : (c.itemId == b.itemId
+                ? b.dendaTerlambat >= hariTelat(b.kembaliTs) * b.dendaPerHariSnapshot
+                : b.dendaTawaran >= hariTelat(b.kembaliTs) * b.dendaTawaranPerHariSnapshot);
+        }
+        function setujuiChecklist() {
+          let o = resource.data;
+          let d = request.resource.data;
+          let b = bk();
+          return tahapTerbuka(o.tahap, b) && syaratDasar(o) && (
+            (saya() == o.pemilikBarangId && o.disetujuiPemilik == false
+              && hanyaUbah(['disetujuiPemilik', 'disetujuiPemilikPada'])
+              && d.disetujuiPemilik == true && d.disetujuiPemilikPada == request.time
+              && syaratPemilik(o, b))
+            ||
+            (saya() == o.peminjamId && o.disetujuiPenyewa == false
+              && hanyaUbah(['disetujuiPenyewa', 'disetujuiPenyewaPada'])
+              && d.disetujuiPenyewa == true && d.disetujuiPenyewaPada == request.time)
+          );
+        }
+      }
+    }
+
+    // ================================================================
+    // BAGIAN 4 — Ulasan (B4)
+    // ================================================================
+
+    match /reviews/{reviewId} {
+      allow read: if masuk();
+      allow create: if masuk() && ulasanBaru();
+      allow update, delete: if false;
+
+      function ulasanBaru() {
+        let d = request.resource.data;
+        let b = get(pBooking(d.bookingId)).data;
+        let sayaPenyewa = saya() == b.penyewaId;
+        return reviewId == d.bookingId + '_' + saya()
+          && d.keys().hasOnly(['bookingId', 'dariUserId', 'keUserId', 'itemId', 'peran',
+                               'bintang', 'teks', 'tag', 'tanggal'])
+          && d.dariUserId == saya()
+          && saya() in b.pihak && b.status == 'selesai'
+          && d.keUserId == (sayaPenyewa ? b.pemilikId : b.penyewaId)
+          && d.peran == (sayaPenyewa ? 'penyewaMenilaiPemilik' : 'pemilikMenilaiPenyewa')
+          && d.itemId == b.itemId
+          && bilangan(d.bintang, 1, 5)
+          && teksOpsional(d.get('teks', null), 500)
+          && (d.bintang > 2 || teks(d.get('teks', ''), 10, 500))
+          && d.tag is list && d.tag.size() <= 6 && d.tag.toSet().hasOnly(tagUlasan())
+          && d.tanggal == request.time
+          // memaksa rating penerima ikut diperbarui di batch yang sama
+          && getAfter(pUser(d.keUserId)).data.ulasanTerakhir == reviewId;
+      }
+    }
+
+    // ================================================================
+    // BAGIAN 5 — Pesan (B5)
+    // ================================================================
+
+    match /threads/{threadId} {
+      // resource == null: openOrCreate boleh memeriksa thread yang belum ada.
+      allow get: if masuk() && (resource == null || saya() in resource.data.participantIds);
+      allow list: if masuk() && saya() in resource.data.participantIds;
+      allow create: if masuk() && threadBaru();
+      allow update: if masuk() && saya() in resource.data.participantIds && ubahThread();
+      allow delete: if false;
+
+      function threadBaru() {
+        let d = request.resource.data;
+        let p = d.participantIds;
+        return d.keys().hasOnly(['participantIds', 'itemId', 'bookingId', 'lastMessageAt', 'terakhir',
+                                 'unread', 'muted', 'dibacaSampai', 'mengetik'])
+          && p is list && p.size() == 2 && saya() in p && p[0] < p[1]
+          && threadId == d.itemId + '_' + p[0] + '_' + p[1]
+          && get(pItem(d.itemId)).data.ownerId in p
+          && d.unread is map && d.muted is map;
+      }
+      function hanyaKunciSaya(field) {
+        return request.resource.data.get(field, {}).diff(resource.data.get(field, {}))
+          .affectedKeys().hasOnly([saya()]);
+      }
+      function ubahThread() {
+        return hanyaUbah(['lastMessageAt', 'terakhir', 'unread', 'muted', 'dibacaSampai',
+                          'mengetik', 'bookingId'])
+          && hanyaKunciSaya('muted') && hanyaKunciSaya('dibacaSampai') && hanyaKunciSaya('mengetik');
+      }
+
+      match /messages/{messageId} {
+        function th() { return get(pThread(threadId)).data; }
+
+        allow read: if masuk() && saya() in th().participantIds;
+        allow create: if masuk() && saya() in th().participantIds && pesanBaru();
+        allow update: if masuk() && saya() in th().participantIds && jawabCod();
+        allow delete: if false;
+
+        function pesanBaru() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['senderId', 'pemicuId', 'tipe', 'isi', 'payload', 'sentAt'])
+            && d.sentAt == request.time
+            && d.pemicuId == saya()
+            && d.tipe in ['teks', 'foto', 'lokasiCod', 'sistem']
+            && (d.tipe == 'sistem'
+                ? (d.senderId == null && d.payload.kejadian in kejadianSewa())
+                : d.senderId == saya())
+            && teks(d.isi, d.tipe == 'teks' ? 1 : 0, 2000)
+            && (d.tipe != 'lokasiCod' || d.payload.status == 'menunggu');
+        }
+        function jawabCod() {
+          let o = resource.data;
+          let d = request.resource.data;
+          return o.tipe == 'lokasiCod' && o.senderId != saya()
+            && o.payload.status == 'menunggu'
+            && hanyaUbah(['payload'])
+            && d.payload.diff(o.payload).affectedKeys().hasOnly(['status'])
+            && d.payload.status in ['disetujui', 'usulLain'];
+        }
+      }
+    }
+
+    // ================================================================
+    // BAGIAN 6 — Laporan dan bantuan (B6)
+    // ================================================================
+
+    match /laporan/{laporanId} {
+      allow read: if masuk() && saya() in resource.data.terlihatOleh;
+      allow create: if masuk() && laporanBaru();
+      allow update: if masuk() && (tanggapiLaporan() || selesaikanLaporan()
+                                   || (admin() && hanyaUbah(['status', 'riwayat'])));
+      allow delete: if false;
+
+      function pihakSewa(bid, a, c) {
+        let b = get(pBooking(bid)).data;
+        return a in b.pihak && c in b.pihak;
+      }
+      function laporanBaru() {
+        let d = request.resource.data;
+        let adaSewa = d.get('bookingId', null) != null;
+        let soalSewa = d.jenis in ['kerusakan', 'keterlambatan'];
+        return d.pelaporId == saya()
+          && d.terlaporId is string && d.terlaporId != saya()
+          && d.jenis in ['kerusakan', 'keterlambatan', 'perilaku', 'lainnya']
+          && teks(d.deskripsi, 20, 500)
+          && (!soalSewa || adaSewa)
+          && (!adaSewa || pihakSewa(d.bookingId, saya(), d.terlaporId))
+          && d.terlihatOleh == (soalSewa ? [d.pelaporId, d.terlaporId] : [d.pelaporId])
+          && (d.jenis != 'kerusakan'
+              || (d.itemChecklistBermasalah is list && d.itemChecklistBermasalah.size() > 0))
+          && (!soalSewa || d.usulan in ['perbaikanPenyewa', 'gantiRugi', 'diskusi'])
+          && (d.get('usulan', null) != 'gantiRugi' || bilangan(d.nominal, 1, 100000000))
+          && d.dibuatPada == request.time
+          && d.riwayat is list && d.riwayat.size() == 1
+          // TODO B6: samakan status awal laporan perilaku/lainnya dengan FakeLaporanRepository
+          && (soalSewa ? d.status == 'menungguTanggapan'
+                       : d.status in ['menungguTanggapan', 'dibanding']);
+      }
+      function tambahSatuRiwayat() {
+        return request.resource.data.riwayat.size() == resource.data.riwayat.size() + 1;
+      }
+      function tanggapiLaporan() {
+        let o = resource.data;
+        return saya() == o.terlaporId && saya() in o.terlihatOleh
+          && o.status == 'menungguTanggapan'
+          && request.resource.data.status in ['diterima', 'dibanding']
+          && hanyaUbah(['status', 'riwayat']) && tambahSatuRiwayat();
+      }
+      function selesaikanLaporan() {
+        let o = resource.data;
+        return saya() == o.pelaporId && o.status == 'diterima'
+          && request.resource.data.status == 'selesai'
+          && hanyaUbah(['status', 'riwayat']) && tambahSatuRiwayat();
+      }
+    }
+
+    match /supportTickets/{ticketId} {
+      allow create: if masuk()
+        && request.resource.data.keys().hasOnly(['userId', 'kategori', 'deskripsi', 'dibuatPada'])
+        && request.resource.data.userId == saya()
+        && request.resource.data.kategori in ['akun', 'sewa', 'barang', 'aplikasiError', 'lainnya']
+        && teks(request.resource.data.deskripsi, 10, 1000)
+        && request.resource.data.dibuatPada == request.time;
+      allow read: if admin();
+      allow update, delete: if false;
+    }
+
+    match /config/{docId} {
+      allow read: if masuk();
+      allow write: if false;
+    }
+
+    // Semua path lain tertutup (default Firestore: tolak).
+  }
+}
