@@ -12,6 +12,15 @@ abstract final class AppTeks {
   static const batal = 'Batal';
   static const keBeranda = 'Ke Beranda';
 
+  // Pesan error dari server (Firebase) dan akun.
+  static const kredensialSalah = 'Email/NIM atau password salah';
+  static const akunSudahAda = 'NIM/email ini sudah punya akun. Coba masuk.';
+  static const terlaluSering = 'Terlalu banyak percobaan. Tunggu sebentar, ya.';
+  static const tidakDiizinkan = 'Kamu tidak bisa melakukan ini.';
+  static const dataTidakDitemukan = 'Datanya sudah tidak ada.';
+  static const dataBerubah = 'Datanya baru saja berubah. Coba lagi ya.';
+  static const gagalUmum = 'Ada yang tidak beres. Coba lagi ya.';
+
   // Layar error ramah (release build).
   static const errorJudul = 'Ada yang tidak beres';
   static const errorPesan = 'Coba buka ulang halaman ini';

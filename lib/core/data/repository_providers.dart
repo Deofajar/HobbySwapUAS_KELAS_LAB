@@ -41,18 +41,54 @@ import '../ai/groq_client.dart';
 import '../storage/session_storage.dart';
 import '../utils/clock.dart';
 
-/// Satu-satunya tempat memilih implementasi repository. `true` = data contoh;
-/// `false` = API Spring Boot (implementasinya menyusul di M12).
+/// Satu-satunya tempat memilih implementasi repository. `true` = semua fitur
+/// memakai data contoh; `false` (`--dart-define=USE_FAKE_DATA=false`) = fitur
+/// di [fiturSiapFirebase] memakai Firebase, sisanya tetap data contoh.
 const useFakeData = bool.fromEnvironment('USE_FAKE_DATA', defaultValue: true);
 
-T _pilih<T>(T Function() fake) {
-  if (useFakeData) return fake();
-  throw UnimplementedError('Implementasi API untuk $T belum ada (M12).');
+/// Kelompok repository yang implementasi Firebase-nya dibuat per milestone
+/// (docs/firebase/rencana-backend.md).
+enum FiturData {
+  auth,
+  verifikasi,
+  barang,
+  favorit,
+  sewa,
+  checklist,
+  ulasan,
+  notifikasi,
+  pesan,
+  laporan,
+  bantuan,
+  ai,
+}
+
+/// Fitur yang sudah punya implementasi Firebase. Setiap milestone menambahkan
+/// fiturnya sendiri di sini dan mengisi `firebase:` di provider-nya.
+const fiturSiapFirebase = <FiturData>{};
+
+/// Fitur [f] memakai Firebase saat ini.
+bool pakaiFirebase(FiturData f) =>
+    !useFakeData && fiturSiapFirebase.contains(f);
+
+T _pilih<T>(
+  FiturData fitur, {
+  required T Function() fake,
+  T Function()? firebase,
+}) {
+  if (!pakaiFirebase(fitur)) return fake();
+  if (firebase == null) {
+    throw UnimplementedError(
+      '$fitur ada di fiturSiapFirebase tapi belum punya implementasi Firebase.',
+    );
+  }
+  return firebase();
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => _pilih<AuthRepository>(
-    () => FakeAuthRepository(
+    FiturData.auth,
+    fake: () => FakeAuthRepository(
       storage: ref.watch(sessionStorageProvider),
       store: ref.watch(fakeAccountStoreProvider),
     ),
@@ -61,7 +97,8 @@ final authRepositoryProvider = Provider<AuthRepository>(
 
 final verificationRepositoryProvider = Provider<VerificationRepository>(
   (ref) => _pilih<VerificationRepository>(
-    () => FakeVerificationRepository(
+    FiturData.verifikasi,
+    fake: () => FakeVerificationRepository(
       storage: ref.watch(sessionStorageProvider),
       store: ref.watch(fakeAccountStoreProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
@@ -71,7 +108,8 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
 
 final itemRepositoryProvider = Provider<ItemRepository>(
   (ref) => _pilih<ItemRepository>(
-    () => FakeItemRepository(
+    FiturData.barang,
+    fake: () => FakeItemRepository(
       storage: ref.watch(sessionStorageProvider),
       accounts: ref.watch(fakeAccountStoreProvider),
       items: ref.watch(fakeItemStoreProvider),
@@ -83,7 +121,8 @@ final itemRepositoryProvider = Provider<ItemRepository>(
 
 final bookingRepositoryProvider = Provider<BookingRepository>(
   (ref) => _pilih<BookingRepository>(
-    () => FakeBookingRepository(
+    FiturData.sewa,
+    fake: () => FakeBookingRepository(
       storage: ref.watch(sessionStorageProvider),
       accounts: ref.watch(fakeAccountStoreProvider),
       items: ref.watch(fakeItemStoreProvider),
@@ -97,7 +136,8 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
 
 final checklistRepositoryProvider = Provider<ChecklistRepository>(
   (ref) => _pilih<ChecklistRepository>(
-    () => FakeChecklistRepository(
+    FiturData.checklist,
+    fake: () => FakeChecklistRepository(
       store: ref.watch(fakeChecklistStoreProvider),
       bookings: ref.watch(fakeBookingStoreProvider),
       items: ref.watch(fakeItemStoreProvider),
@@ -111,7 +151,8 @@ final checklistRepositoryProvider = Provider<ChecklistRepository>(
 
 final reviewRepositoryProvider = Provider<ReviewRepository>(
   (ref) => _pilih<ReviewRepository>(
-    () => FakeReviewRepository(
+    FiturData.ulasan,
+    fake: () => FakeReviewRepository(
       storage: ref.watch(sessionStorageProvider),
       accounts: ref.watch(fakeAccountStoreProvider),
       items: ref.watch(fakeItemStoreProvider),
@@ -125,30 +166,35 @@ final reviewRepositoryProvider = Provider<ReviewRepository>(
 
 final notificationRepositoryProvider = Provider<NotificationRepository>(
   (ref) => _pilih<NotificationRepository>(
-    () => FakeNotificationRepository(
+    FiturData.notifikasi,
+    fake: () => FakeNotificationRepository(
       store: ref.watch(fakeNotificationStoreProvider),
     ),
   ),
 );
 
 final chatRepositoryProvider = Provider<ChatRepository>(
-  (ref) => _pilih<ChatRepository>(() {
-    final repo = FakeChatRepository(
-      store: ref.watch(fakeChatStoreProvider),
-      storage: ref.watch(sessionStorageProvider),
-      accounts: ref.watch(fakeAccountStoreProvider),
-      items: ref.watch(fakeItemStoreProvider),
-      bookings: ref.watch(fakeBookingStoreProvider),
-      autoBalas: ref.watch(chatAutoBalasProvider),
-    );
-    ref.onDispose(repo.dispose);
-    return repo;
-  }),
+  (ref) => _pilih<ChatRepository>(
+    FiturData.pesan,
+    fake: () {
+      final repo = FakeChatRepository(
+        store: ref.watch(fakeChatStoreProvider),
+        storage: ref.watch(sessionStorageProvider),
+        accounts: ref.watch(fakeAccountStoreProvider),
+        items: ref.watch(fakeItemStoreProvider),
+        bookings: ref.watch(fakeBookingStoreProvider),
+        autoBalas: ref.watch(chatAutoBalasProvider),
+      );
+      ref.onDispose(repo.dispose);
+      return repo;
+    },
+  ),
 );
 
 final favoriteRepositoryProvider = Provider<FavoriteRepository>(
   (ref) => _pilih<FavoriteRepository>(
-    () => FakeFavoriteRepository(
+    FiturData.favorit,
+    fake: () => FakeFavoriteRepository(
       store: ref.watch(fakeFavoriteStoreProvider),
       storage: ref.watch(sessionStorageProvider),
       items: ref.watch(itemRepositoryProvider),
@@ -158,7 +204,8 @@ final favoriteRepositoryProvider = Provider<FavoriteRepository>(
 
 final laporanRepositoryProvider = Provider<LaporanRepository>(
   (ref) => _pilih<LaporanRepository>(
-    () => FakeLaporanRepository(
+    FiturData.laporan,
+    fake: () => FakeLaporanRepository(
       store: ref.watch(fakeLaporanStoreProvider),
       storage: ref.watch(sessionStorageProvider),
       accounts: ref.watch(fakeAccountStoreProvider),
@@ -171,18 +218,24 @@ final laporanRepositoryProvider = Provider<LaporanRepository>(
 );
 
 final supportRepositoryProvider = Provider<SupportRepository>(
-  (ref) => _pilih<SupportRepository>(() => FakeSupportRepository()),
+  (ref) => _pilih<SupportRepository>(
+    FiturData.bantuan,
+    fake: () => FakeSupportRepository(),
+  ),
 );
 
 /// Dengan API key memakai Groq; tanpa key fitur AI mati.
 final aiRepositoryProvider = Provider<AiRepository>(
-  (ref) => _pilih<AiRepository>(() {
-    final groq = ref.watch(groqClientProvider);
-    return groq.aktif ? GroqAiRepository(groq) : const FakeAiRepository();
-  }),
+  (ref) => _pilih<AiRepository>(
+    FiturData.ai,
+    fake: () {
+      final groq = ref.watch(groqClientProvider);
+      return groq.aktif ? GroqAiRepository(groq) : const FakeAiRepository();
+    },
+  ),
 );
 
-/// `null` saat memakai API: alat data contoh tidak berlaku.
+/// `null` saat memakai Firebase: alat data contoh tidak berlaku.
 final alatDemoRepositoryProvider = Provider<AlatDemoRepository?>(
   (ref) => useFakeData ? FakeAlatDemoRepository(ref) : null,
 );

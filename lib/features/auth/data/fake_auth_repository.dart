@@ -13,9 +13,8 @@ class FakeAuthRepository implements AuthRepository {
     this.delay = const Duration(milliseconds: 800),
   }) : _store = store ?? FakeAccountStore();
 
-  static const invalidCredentialsMessage = 'Email/NIM atau password salah';
-  static const accountTakenMessage =
-      'NIM/email ini sudah punya akun. Coba masuk.';
+  static const invalidCredentialsMessage = AppTeks.kredensialSalah;
+  static const accountTakenMessage = AppTeks.akunSudahAda;
 
   final SessionStorage _storage;
   final FakeAccountStore _store;

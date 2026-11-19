@@ -4,9 +4,10 @@ rules_version = '2';
 // Backend tanpa server: rules inilah "server"-nya. Penjelasan tiap blok ada di
 // docs/firebase/aturan-firestore.md, model datanya di docs/firebase/model-firestore.md.
 //
-// STATUS: draf. Belum pernah dijalankan di emulator. B0 wajib menjalankannya,
-// memperbaiki kesalahan sintaks, dan menambah tes di tool/rules-test.
+// STATUS: terkompilasi di emulator (B0). Tes ada di tool/rules-test (npm test).
+// Bagian yang belum punya tes baru teruji di milestone pemiliknya.
 // Setiap milestone hanya mengubah bagiannya sendiri (lihat penanda BAGIAN).
+// Batas rules: 1000 ekspresi, 10 get() per dokumen, 20 per transaksi.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -353,7 +354,10 @@ service cloud.firestore {
     match /bookings/{bookingId} {
       allow read: if masuk()
         && (resource.data.penyewaId == saya() || resource.data.pemilikId == saya());
-      allow create: if akunTerverifikasi() && (sewaBaru() || barterBaru());
+      // dasarBaru dievaluasi sekali, lalu bercabang per jenis: memeriksa sewaBaru lalu
+      // barterBaru (masing-masing dengan dasarBaru) melewati batas 1000 ekspresi.
+      allow create: if akunTerverifikasi() && dasarBaru(request.resource.data)
+        && (request.resource.data.jenis == 'sewa' ? sewaBaru() : barterBaru());
       allow update: if masuk() && saya() in resource.data.pihak && (
            setujui() || setujuiCounter() || tolak() || tolakKedaluwarsa() || batalPengaju()
         || batalSetelahDisetujui() || mulaiBerlangsung() || selesai()
@@ -396,7 +400,7 @@ service cloud.firestore {
       function sewaBaru() {
         let d = request.resource.data;
         let it = get(pItem(d.itemId)).data;
-        return dasarBaru(d) && d.jenis == 'sewa'
+        return d.jenis == 'sewa'
           && d.pemilikId == it.ownerId
           && it.aktif == true && it.get('dihapusPada', null) == null
           && d.hargaPerHariSnapshot == it.hargaPerHari
@@ -409,7 +413,7 @@ service cloud.firestore {
         let d = request.resource.data;
         let it = get(pItem(d.itemId)).data;
         let tw = get(pItem(d.itemTawaranId)).data;
-        return dasarBaru(d) && d.jenis == 'barter'
+        return d.jenis == 'barter'
           && d.pemilikId == it.ownerId
           && it.aktif == true && it.get('dihapusPada', null) == null && it.bisaBarter == true
           && tw.ownerId == saya() && tw.aktif == true && tw.get('dihapusPada', null) == null

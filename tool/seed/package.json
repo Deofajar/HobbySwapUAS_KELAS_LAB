@@ -1,0 +1,13 @@
+{
+  "name": "hobbyswap-seed",
+  "private": true,
+  "description": "Mengisi data contoh HobbySwap ke Firebase Emulator (bawaan) atau proyek sungguhan.",
+  "type": "module",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "seed:reset": "node seed.mjs --reset"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

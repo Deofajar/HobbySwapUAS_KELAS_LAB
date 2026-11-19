@@ -50,3 +50,15 @@ app.*.map.json
 # Berkas Claude Code (lokal, tidak ikut repo)
 .claude/
 CLAUDE.md
+
+# Firebase: jangan pernah commit service account / kunci admin.
+*-firebase-adminsdk-*.json
+service-account*.json
+serviceAccount*.json
+# Log & data lokal Firebase Emulator / tool Node.
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+.firebase/
+tool/**/node_modules/

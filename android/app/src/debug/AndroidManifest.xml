@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Hanya build debug: Firebase Auth Emulator memakai HTTP biasa
+         (10.0.2.2 atau IP laptop). Build rilis tetap HTTPS saja. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

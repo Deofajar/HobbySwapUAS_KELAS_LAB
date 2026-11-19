@@ -181,7 +181,7 @@ Aturan: satu fitur = folder dengan lapisan `data`/`domain`/`presentation`; widge
 - Data contoh dibuat realistis (nama barang, foto placeholder, harga wajar) agar demo meyakinkan.
 - Kontrak repository memisahkan UI dari sumber data sejak awal.
 - Tap target minimal 48 dp; kontras teks minimal 4.5:1; dark & light diuji tiap layar.
-- Tidak ada rahasia (API key/token) di repositori.
+- Tidak ada rahasia (service account, token, API key pihak ketiga seperti Groq) di repositori. Identitas proyek Firebase (`firebase_options.dart`) bukan rahasia; lihat [Backend Firebase](#backend-firebase).
 - `flutter analyze` bersih sebelum commit; logika penting diberi unit test.
 
 ## 10. Menjalankan Project
@@ -192,7 +192,7 @@ flutter pub get
 flutter run
 ```
 
-Di tahap MVP tidak perlu menjalankan backend; semua data dari `data/fake/`.
+Bawaannya semua data dari `data/fake/`, jadi tidak perlu menjalankan backend. Untuk Firebase lihat [Backend Firebase](#backend-firebase).
 
 ### Akun contoh
 
@@ -228,6 +228,39 @@ Jalankan versi debug (`flutter run`) supaya menu **Alat pengembang** di tab Prof
 6. **Rating (± 30 detik).** Segmen **Riwayat** → *Beri rating* → pilih bintang, tag, dan cerita singkat → *Kirim ulasan*. Ulasan tampil di profil pemilik.
 
 Jalur singkat tanpa daftar: masuk sebagai `gregorian@students.usu.ac.id` (sudah terverifikasi, punya sewa aktif, pengajuan masuk, dan sewa selesai yang belum dirating). Ikon pesan di Beranda membuka 4 obrolan contoh; kirim pesan dan lawan membalas otomatis dalam 1,5–3 detik.
+
+### Backend Firebase
+
+Backend memakai Firebase Auth + Cloud Firestore langsung dari aplikasi, tanpa server sendiri. Rencana, model data, dan aturan ada di [`docs/firebase/`](docs/firebase/rencana-backend.md); rules di [`firestore.rules`](firestore.rules), indeks di [`firestore.indexes.json`](firestore.indexes.json).
+
+Bawaannya aplikasi tetap memakai data contoh (`USE_FAKE_DATA=true`). Fitur yang sudah tersambung Firebase didaftarkan di `fiturSiapFirebase` (`lib/core/data/repository_providers.dart`); fitur lain tetap memakai data contoh walau `USE_FAKE_DATA=false`.
+
+Kebutuhan: Node.js LTS, JDK 21 atau lebih baru, dan `firebase-tools` (`npm install -g firebase-tools`, atau pakai yang terpasang di `tool/rules-test` lewat `npx`).
+
+```bash
+# Sekali saja: pasang alat Node.
+npm --prefix tool/rules-test install
+npm --prefix tool/seed install
+
+# 1. Nyalakan emulator (Auth 9099, Firestore 8080, UI http://localhost:4000).
+firebase emulators:start --only auth,firestore
+
+# 2. Di terminal lain: isi data contoh (5 akun README, barang, sewa, ulasan, obrolan).
+npm --prefix tool/seed run seed:reset
+
+# 3. Jalankan aplikasi terhadap emulator.
+#    Emulator Android: host bawaan 10.0.2.2.
+#    HP sungguhan: isi IP laptop (satu Wi-Fi) dan izinkan port 9099 & 8080 di firewall.
+flutter run --dart-define=USE_FAKE_DATA=false --dart-define=USE_EMULATOR=true
+flutter run --dart-define=USE_FAKE_DATA=false --dart-define=USE_EMULATOR=true --dart-define=EMULATOR_HOST=192.168.1.5
+
+# Tes Security Rules (memakai emulator yang sedang jalan, atau menyalakannya sendiri).
+npm --prefix tool/rules-test test
+```
+
+- Proyek emulator bernama `demo-hobbyswap`: tidak butuh akun Google dan tidak bisa menyentuh proyek sungguhan. `lib/firebase_options.dart` saat ini juga berisi proyek demo itu; ganti dengan `flutterfire configure --project=<PROJECT_ID> --platforms=android` setelah proyek dibuat.
+- **Kenapa `firebase_options.dart` dan `google-services.json` boleh di-commit**, padahal §9 melarang API key di repositori: isinya identitas proyek Firebase yang memang ikut terbawa di setiap APK, bukan rahasia. Keamanan data dijaga `firestore.rules`, bukan oleh kerahasiaan kunci itu. Yang **tidak pernah** boleh di-commit adalah file service account (sudah diabaikan `.gitignore`).
+- Seed ke proyek sungguhan (B7): `GOOGLE_APPLICATION_CREDENTIALS=<path di luar repo> node tool/seed/seed.mjs --project <PROJECT_ID>`. `--reset` di proyek sungguhan wajib ditambah `--yakin`.
 
 ## 11. Instruksi untuk Claude Code
 
