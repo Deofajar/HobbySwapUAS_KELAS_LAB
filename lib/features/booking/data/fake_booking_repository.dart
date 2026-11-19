@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../core/utils/dates.dart';
 import '../../../data/fake/fake_account_store.dart';
@@ -12,6 +13,7 @@ import '../../item/domain/item.dart';
 import '../domain/booking.dart';
 import '../domain/booking_repository.dart';
 import '../domain/booking_rules.dart';
+import '../domain/owner_stats.dart';
 import '../../../core/constants/app_strings.dart';
 
 class FakeBookingRepository implements BookingRepository {
@@ -123,8 +125,8 @@ class FakeBookingRepository implements BookingRepository {
   BookingDetail? _detail(Booking b) {
     final item = _items.byId(b.itemId);
     if (item == null) return null;
-    final penyewa = _accounts.byId(b.penyewaId)?.user;
-    final pemilik = _accounts.byId(item.ownerId)?.user;
+    final penyewa = _accounts.publik(b.penyewaId);
+    final pemilik = _accounts.publik(item.ownerId);
     if (penyewa == null || pemilik == null) return null;
     final tawaran = b.itemTawaranId == null ? null : _items.byId(b.itemTawaranId!);
     if (b.barter && tawaran == null) return null;
@@ -142,24 +144,58 @@ class FakeBookingRepository implements BookingRepository {
         ..sort((a, b) => b.booking.dibuatPada.compareTo(a.booking.dibuatPada));
 
   @override
-  Future<List<BookingDetail>> bookingsForRenter(String userId) async {
+  Future<Page<BookingDetail>> bookingsForRenter(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await Future<void>.delayed(delay);
     // Barter yang sudah disepakati: pemilik juga meminjam barang pengaju.
-    return _details((b) =>
+    final sewa = _details((b) =>
         b.penyewaId == userId ||
         (b.barter &&
             _items.byId(b.itemId)?.ownerId == userId &&
             (b.status == StatusBooking.disetujui ||
                 b.status == StatusBooking.berlangsung ||
                 b.status == StatusBooking.selesai)));
+    return halamanDari(sewa, cursor, limit);
   }
 
   @override
-  Future<List<BookingDetail>> bookingsForOwner(String userId) async {
+  Future<Page<BookingDetail>> bookingsForOwner(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await Future<void>.delayed(delay);
     final owned =
         _items.all.where((i) => i.ownerId == userId).map((i) => i.id).toSet();
-    return _details((b) => owned.contains(b.itemId));
+    return halamanDari(_details((b) => owned.contains(b.itemId)), cursor, limit);
+  }
+
+  @override
+  Future<RingkasanSewa> ringkasan() async {
+    final me = _storage.sessionUserId;
+    if (me == null) return const RingkasanSewa();
+    bool milikku(Booking b) => _items.byId(b.itemId)?.ownerId == me;
+    bool selesai(Booking b) => b.status == StatusBooking.selesai;
+    final semua = _bookings.all;
+    final disewakan = semua.where(milikku);
+    final stats = hitungStatistikPemilik(disewakan, dateOnly(_now()));
+    return RingkasanSewa(
+      jumlahMenyewa: semua
+          .where((b) => selesai(b) && !b.barter && b.penyewaId == me)
+          .length,
+      jumlahMenyewakan: disewakan.where((b) => selesai(b) && !b.barter).length,
+      jumlahBarter: semua
+          .where((b) =>
+              selesai(b) && b.barter && (b.penyewaId == me || milikku(b)))
+          .length,
+      pengajuanMenunggu:
+          disewakan.where((b) => b.status == StatusBooking.menunggu).length,
+      pendapatanBulanIni: stats.pendapatanBulanIni,
+      jumlahDisewakan: stats.jumlahDisewakan,
+    );
   }
 
   @override

@@ -13,7 +13,7 @@ import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_text_field.dart';
-import '../data/auth_providers.dart';
+import '../../../core/data/repository_providers.dart';
 import '../domain/auth_repository.dart';
 
 /// Kerangka layar alur lupa password: tombol kembali, judul, subjudul.
@@ -122,7 +122,7 @@ class _LupaPasswordPageState extends ConsumerState<LupaPasswordPage> {
     setState(() => _busy = true);
     try {
       final email = _email.text.trim().toLowerCase();
-      await ref.read(authRepositoryProvider).kirimTautanReset(email);
+      await ref.read(authRepositoryProvider).requestPasswordReset(email);
       if (mounted) context.go(AppRoutes.cekEmail(email));
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -214,7 +214,7 @@ class _CekEmailPageState extends ConsumerState<CekEmailPage> {
   Future<void> _kirimUlang() async {
     setState(() => _busy = true);
     try {
-      await ref.read(authRepositoryProvider).kirimTautanReset(widget.email);
+      await ref.read(authRepositoryProvider).requestPasswordReset(widget.email);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -251,13 +251,20 @@ class _CekEmailPageState extends ConsumerState<CekEmailPage> {
             isLoading: _busy,
             onPressed: menunggu ? null : _kirimUlang,
           ),
-          const SizedBox(height: AppSpacing.sm),
-          TextButton(
-            key: const Key('buka-tautan-reset'),
-            onPressed: () =>
-                context.push(AppRoutes.resetPasswordUntuk(widget.email)),
-            child: const Text('Buka tautan reset (simulasi)'),
-          ),
+          // Simulasi tautan di email; tidak ada saat memakai API.
+          if (ref.watch(alatDemoRepositoryProvider) case final demo?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              key: const Key('buka-tautan-reset'),
+              onPressed: () => context.push(
+                AppRoutes.resetPasswordUntuk(
+                  widget.email,
+                  token: demo.tokenReset(widget.email),
+                ),
+              ),
+              child: const Text('Buka tautan reset (simulasi)'),
+            ),
+          ],
         ],
       ),
       children: [
@@ -301,9 +308,11 @@ class _CekEmailPageState extends ConsumerState<CekEmailPage> {
 
 /// /reset-password — password baru + konfirmasi dengan indikator kekuatan.
 class ResetPasswordPage extends ConsumerStatefulWidget {
-  const ResetPasswordPage({super.key, required this.email});
+  const ResetPasswordPage({super.key, required this.email, required this.token});
 
+  /// Hanya untuk ditampilkan; yang menentukan akun adalah [token].
   final String email;
+  final String token;
 
   @override
   ConsumerState<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -336,7 +345,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     try {
       await ref
           .read(authRepositoryProvider)
-          .resetPassword(email: widget.email, passwordBaru: _baru.text);
+          .resetPassword(widget.token, _baru.text);
       if (mounted) setState(() => _berhasil = true);
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);

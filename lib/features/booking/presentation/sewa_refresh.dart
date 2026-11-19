@@ -11,6 +11,7 @@ extension SewaRefresh on WidgetRef {
   void refreshSewa() => this
     ..invalidate(myBookingsProvider)
     ..invalidate(ownerBookingsProvider)
+    ..invalidate(ringkasanSewaProvider)
     ..invalidate(bookingByIdProvider)
     ..invalidate(blockedDatesProvider)
     ..invalidate(myItemsProvider)

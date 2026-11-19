@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hobby_swab/app.dart';
@@ -32,6 +33,7 @@ Future<SessionStorage> pumpApp(
   WidgetTester tester, {
   bool onboardingSeen = true,
   String? sessionUserId,
+  List<Override> overrides = const [],
 }) async {
   GoogleFonts.config.allowRuntimeFetching = false;
   await initializeDateFormatting(appLocale);
@@ -54,6 +56,7 @@ Future<SessionStorage> pumpApp(
       checklistAutoApproveDelayProvider.overrideWithValue(null),
       // Lawan bicara tidak membalas otomatis di test.
       chatAutoBalasProvider.overrideWithValue(null),
+      ...overrides,
     ],
     child: const HobbySwapApp(),
   ));

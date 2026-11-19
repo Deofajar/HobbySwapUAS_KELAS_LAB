@@ -18,7 +18,7 @@ void main() {
         final s = statusBarang(item, bookings, today);
         return ItemListing(
           item: item,
-          owner: accounts.byId(item.ownerId)!.user,
+          owner: accounts.publik(item.ownerId)!,
           status: s.status,
           disewaSampai: s.sampai,
         );

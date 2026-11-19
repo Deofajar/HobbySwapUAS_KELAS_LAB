@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import '../../../data/fake/fake_notification_store.dart';
 import '../domain/notification_item.dart';
 import '../domain/notification_repository.dart';
@@ -15,10 +16,15 @@ class FakeNotificationRepository implements NotificationRepository {
       _store.all.where((n) => n.userId == userId && !n.sudahDibaca).length;
 
   @override
-  Future<List<NotificationItem>> list(String userId) async {
+  Future<Page<NotificationItem>> list(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await Future<void>.delayed(delay);
-    return _store.all.where((n) => n.userId == userId).toList()
+    final milik = _store.all.where((n) => n.userId == userId).toList()
       ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    return halamanDari(milik, cursor, limit);
   }
 
   @override

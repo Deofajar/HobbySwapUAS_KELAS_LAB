@@ -2,7 +2,7 @@
 
 Aturan bisnis yang sekarang berjalan di repository palsu. Setelah M12, klien tidak bisa dipercaya: semua aturan di sini harus dijalankan server, dan pengecekan di aplikasi hanya untuk tampilan.
 
-**Celah** menandai perilaku sekarang yang keliru atau belum dijaga. Celah bertanda **(terbukti)** sudah dicoba lewat tes sementara di luar repo pada commit `31a815f`. Sisanya dari pembacaan kode.
+**Celah** menandai perilaku yang keliru atau belum dijaga, dari pembacaan kode. **Sudah diperbaiki** berarti sudah benar di repository palsu dan punya tes di `test/features/audit/bug_audit_test.dart`; server tetap wajib menjalankan aturan yang sama.
 
 Lokasi file relatif terhadap `lib/features/`.
 
@@ -87,7 +87,9 @@ Sumber: `catatPembayaran`, `fake_booking_repository.dart:353`; `syaratPemilik`, 
 3. Pemilik tidak boleh menyetujui checklist awal sebelum `statusBayar = lunas`. Barter dikecualikan.
 4. Peminjam tetap boleh menyetujui lebih dulu.
 
-**Celah:** status `lunas` bisa dibalik ke `belum` setelah sewa `berlangsung` **(terbukti)**. Server harus mengunci pembayaran setelah checklist awal beres.
+5. Status `lunas` tidak bisa kembali ke `belum` setelah checklist awal disetujui kedua pihak (status `berlangsung`). Sebelum itu masih boleh diubah. **Sudah diperbaiki.**
+
+**Celah:** bila pemilik sudah menyetujui lalu membalik `lunas` lewat API, peminjam masih bisa menyelesaikan serah terima. Tampilan menutup jalan ini, tapi server harus membatalkan persetujuan pemilik atau menolak perubahannya.
 
 ## Denda keterlambatan
 
@@ -116,8 +118,8 @@ Sumber: `fake_booking_repository.dart:411`–`:533`; README "Aturan transaksi".
 7. Pengaju dan pemilik sama-sama melihat barter yang sudah disepakati di Sewaan (`:148`).
 
 **Celah:**
-- `ItemRepository.create` dan `update` membuang `bisaBarter` dan `minatBarter` **(terbukti)**, jadi sakelar "Terima tawaran barter" di form tidak berpengaruh (`item/data/fake_item_repository.dart:126`, `:144`). Server harus menyimpannya; aplikasinya juga perlu diperbaiki.
-- Barang yang sedang ditawarkan bisa dihapus **(terbukti)**: `delete` hanya memeriksa `b.itemId` (`fake_item_repository.dart:165`). Sewanya lalu hilang dari daftar. Server harus memeriksa `item_tawaran_id` juga.
+- **Sudah diperbaiki:** `create` dan `update` menyimpan `bisaBarter` dan `minatBarter`.
+- **Sudah diperbaiki:** barang pemilik maupun barang tawaran dalam barter `menunggu`, `disetujui`, atau `berlangsung` tidak bisa dihapus. Server harus memeriksa `item_id` dan `item_tawaran_id`.
 
 ## Checklist serah terima
 
@@ -134,7 +136,7 @@ Sumber: `fake_checklist_repository.dart`; `periksaChecklist`, `handover/domain/h
 **Hapus di server:** persetujuan otomatis lawan (`autoApproveDelay`, `:168`) dan `_lengkapiSyaratPemilik` (`:208`) hanya simulasi.
 
 **Celah:**
-- Isi checklist bisa diubah setelah satu pihak menyetujui, dan persetujuannya tetap berlaku **(terbukti)**. Server harus mengunci, atau membatalkan persetujuan saat isi berubah.
+- **Sudah diperbaiki:** checklist terkunci setelah kedua pihak setuju. Bila baru satu pihak setuju lalu isinya berubah, persetujuannya batal dan pihak itu menerima notifikasi "Checklist diubah, cek dan setujui ulang".
 - `save` dan `get` tidak memeriksa pihak sewa maupun tahap; hanya `approve` yang memeriksa. Klien juga bisa mengubah label item. Server hanya menerima `dicek`, `foto`, dan `catatan`.
 
 ## Ulasan dan rating
@@ -183,7 +185,7 @@ Sumber: `auth/data/fake_auth_repository.dart`, `verification/data/fake_verificat
 
 **Celah:**
 - Validasi email, NIM, dan password saat daftar hanya ada di form; `register` di repository tidak memeriksanya.
-- `resetPassword` dan `loginDenganGoogle` cukup memakai email, tanpa token. Tidak boleh dibawa ke server apa adanya.
+- **Sudah diperbaiki:** reset password memakai token sekali pakai. Server juga perlu masa berlaku dan menyimpan hash token. Login Google di luar cakupan MVP.
 - `hapusAkun` hanya menghapus akun (`fake_auth_repository.dart:133`), tanpa memeriksa sewa aktif, dan barang serta riwayatnya jadi yatim. Padahal layar berjanji barang tidak tampil lagi dan catatan transaksi disimpan seperlunya (`profile/presentation/hapus_akun_page.dart:19`).
 - Status verifikasi tidak punya hasil "ditolak". Perlu ditambah beserta alasannya.
 - Verifikasi hanya mengubah status: foto tidak dikirim ke mana pun, dan belum ada peninjau.
@@ -245,4 +247,6 @@ Sumber: `lib/data/fake/fake_notification_store.dart:88`, `hitungPengingat` di `a
 | Favorit per user; barang yang sudah hilang tidak ditampilkan | `favorit/data/favorit_providers.dart` | |
 | Id dibuat server | `bkg-...`, `usr-...` | Sekarang berdasarkan jumlah data, sehingga bisa bentrok. Pakai UUID |
 | Waktu "hari ini" dari server | `clockProvider`, `_now` | Semua aturan tanggal memakai WIB |
-| Panggilan AI lewat server | `lib/core/ai/groq_client.dart` | API key saat ini ikut di APK. Saring dan batasi per user |
+| Panggilan AI lewat server | `AiRepository`, `lib/core/ai/groq_client.dart` | Bila dibangun dengan `GROQ_API_KEY`, key ikut di APK. Saring dan batasi per user |
+| Data orang lain tanpa email dan NIM | `PublicUser` | Semua respons yang memuat orang lain memakai bentuk ini |
+| Angka ringkasan dari semua data | `RingkasanSewa` | Layar hanya memuat sebagian daftar, jadi jumlah harus dari server |

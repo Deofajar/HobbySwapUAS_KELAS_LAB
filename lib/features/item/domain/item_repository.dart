@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import 'item.dart';
 import 'item_filter.dart';
 import 'kategori.dart';
@@ -14,19 +15,25 @@ class ItemException implements Exception {
 /// Kontrak data barang. [fetchItems] hanya barang aktif dan bukan milik user
 /// yang sedang masuk. Melempar [ItemException] bila gagal/ditolak.
 abstract interface class ItemRepository {
-  Future<List<ItemListing>> fetchItems({
+  Future<Page<ItemListing>> fetchItems({
     String query = '',
     Kategori? kategori,
     ItemSort sort = ItemSort.terpopuler,
     int? hargaMaks,
     bool hanyaTersedia = false,
     bool hanyaBarter = false,
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
   });
 
   Future<ItemListing?> itemById(String id);
 
   /// Semua barang milik [userId] (termasuk nonaktif), terbaru dulu.
-  Future<List<ItemListing>> itemsByOwner(String userId);
+  Future<Page<ItemListing>> itemsByOwner(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// Pemilik = user yang sedang masuk.
   Future<Item> create(ItemInput input);

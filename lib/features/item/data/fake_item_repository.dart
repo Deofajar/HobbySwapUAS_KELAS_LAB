@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/data/page.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../core/utils/dates.dart';
 import '../../../data/fake/fake_account_store.dart';
@@ -48,7 +49,7 @@ class FakeItemRepository implements ItemRepository {
   }
 
   ItemListing? _listing(Item item) {
-    final owner = _accounts.byId(item.ownerId)?.user;
+    final owner = _accounts.publik(item.ownerId);
     if (owner == null) return null;
     final s = statusBarang(item, _bookings.all, dateOnly(_now()));
     return ItemListing(
@@ -75,16 +76,18 @@ class FakeItemRepository implements ItemRepository {
   }
 
   @override
-  Future<List<ItemListing>> fetchItems({
+  Future<Page<ItemListing>> fetchItems({
     String query = '',
     Kategori? kategori,
     ItemSort sort = ItemSort.terpopuler,
     int? hargaMaks,
     bool hanyaTersedia = false,
     bool hanyaBarter = false,
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
   }) async {
     await _wait();
-    return applyItemFilter(
+    final hasil = applyItemFilter(
       _store.all.map(_listing).nonNulls,
       ItemFilter(
         query: query,
@@ -96,6 +99,7 @@ class FakeItemRepository implements ItemRepository {
       ),
       viewerId: _storage.sessionUserId,
     );
+    return halamanDari(hasil, cursor, limit);
   }
 
   @override
@@ -106,15 +110,20 @@ class FakeItemRepository implements ItemRepository {
   }
 
   @override
-  Future<List<ItemListing>> itemsByOwner(String userId) async {
+  Future<Page<ItemListing>> itemsByOwner(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await _wait();
-    return _store.all
+    final milik = _store.all
         .where((i) => i.ownerId == userId)
         .map(_listing)
         .nonNulls
         .toList()
         .reversed
         .toList();
+    return halamanDari(milik, cursor, limit);
   }
 
   @override

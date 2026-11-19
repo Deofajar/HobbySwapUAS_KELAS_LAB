@@ -47,7 +47,7 @@ void main() {
     expect(b.totalHarga, 3 * 45000);
     expect(b.pesan, 'buat liputan');
     expect(b.dibuatPada, testToday);
-    expect((await repo.bookingsForRenter(gregorian)).map((d) => d.booking),
+    expect((await repo.bookingsForRenter(gregorian)).items.map((d) => d.booking),
         contains(b));
   });
 
@@ -132,7 +132,7 @@ void main() {
   });
 
   test('bookingsForOwner hanya sewa atas barang milik user itu', () async {
-    final rizky = await repo.bookingsForOwner('usr-003');
+    final rizky = (await repo.bookingsForOwner('usr-003')).items;
     expect(rizky.map((d) => d.booking.itemId).toSet(), {sony, 'itm-009'});
   });
 }

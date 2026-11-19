@@ -824,8 +824,8 @@ class _FotoSlot extends StatelessWidget {
 class _AvatarPair extends StatelessWidget {
   const _AvatarPair({required this.pemilik, required this.penyewa});
 
-  final User pemilik;
-  final User penyewa;
+  final PublicUser pemilik;
+  final PublicUser penyewa;
 
   @override
   Widget build(BuildContext context) {

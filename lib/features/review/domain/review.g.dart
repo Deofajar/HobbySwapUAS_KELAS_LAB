@@ -6,6 +6,17 @@ part of 'review.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+ReviewDetail _$ReviewDetailFromJson(Map<String, dynamic> json) => ReviewDetail(
+  review: Review.fromJson(json['review'] as Map<String, dynamic>),
+  dari: PublicUser.fromJson(json['dari'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$ReviewDetailToJson(ReviewDetail instance) =>
+    <String, dynamic>{
+      'review': instance.review.toJson(),
+      'dari': instance.dari.toJson(),
+    };
+
 _Review _$ReviewFromJson(Map<String, dynamic> json) => _Review(
   id: json['id'] as String,
   bookingId: json['bookingId'] as String,

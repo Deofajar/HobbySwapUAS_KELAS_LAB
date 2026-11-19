@@ -72,7 +72,7 @@ void main() {
 
   group('ItemRepository (pemilik)', () {
     test('itemsByOwner: termasuk nonaktif, dengan status turunan', () async {
-      final mine = await itemRepo.itemsByOwner(gregorian);
+      final mine = (await itemRepo.itemsByOwner(gregorian)).items;
       final status = {for (final l in mine) l.item.id: l.status};
       expect(status, {
         carrier: ItemStatus.tersedia,
@@ -90,10 +90,10 @@ void main() {
       expect(item.ownerId, gregorian);
       expect(item.judul, 'Drone DJI Mini 2');
       expect(item.aktif, isTrue);
-      expect((await itemRepo.itemsByOwner(gregorian)).first.item.id, item.id);
+      expect((await itemRepo.itemsByOwner(gregorian)).items.first.item.id, item.id);
 
       await storage.saveSession('usr-003');
-      final beranda = await itemRepo.fetchItems();
+      final beranda = (await itemRepo.fetchItems()).items;
       expect(beranda.map((l) => l.item.id), contains(item.id));
     });
 
@@ -113,7 +113,7 @@ void main() {
 
       await itemRepo.setAktif(raketYonex, false);
       await storage.saveSession('usr-003');
-      final beranda = await itemRepo.fetchItems();
+      final beranda = (await itemRepo.fetchItems()).items;
       expect(beranda.map((l) => l.item.id), isNot(contains(raketYonex)));
     });
 
@@ -200,7 +200,7 @@ void main() {
     });
 
     test('bookingsForOwner membawa barang & penyewa', () async {
-      final list = await bookingRepo.bookingsForOwner(gregorian);
+      final list = (await bookingRepo.bookingsForOwner(gregorian)).items;
       final aulia = list.firstWhere((d) => d.penyewa.id == 'usr-002');
       expect(aulia.item.judul, 'Carrier Eiger Rhinos 45L');
       expect(aulia.booking.pesan, startsWith('Buat pendakian Sibayak'));
@@ -210,7 +210,7 @@ void main() {
 
   group('statistik pemilik', () {
     test('pendapatan bulan ini & jumlah disewakan', () async {
-      final mine = await bookingRepo.bookingsForOwner(gregorian);
+      final mine = (await bookingRepo.bookingsForOwner(gregorian)).items;
       final s = hitungStatistikPemilik(mine.map((d) => d.booking), testToday);
       // Selesai bulan ini: 50rb + 80rb + 30rb; berlangsung Switch: 4 × 40rb.
       expect(s.pendapatanBulanIni, 320000);

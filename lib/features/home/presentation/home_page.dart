@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -109,67 +110,73 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          // Kegagalan ditampilkan sebagai state error di daftar, bukan dilempar.
-          onRefresh: () => ref
-              .refresh(homeItemsProvider.future)
-              .then<void>((_) {}, onError: (Object _) {}),
-          child: CustomScrollView(
-            key: const Key('home-scroll'),
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.pageHome,
-                  AppSpacing.md,
-                  AppSpacing.pageHome,
-                  0,
-                ),
-                sliver: SliverList.list(
-                  children: [
-                    if (user != null) _Header(user: user),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (showBanner) ...[
-                      const VerificationBanner(),
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(homeItemsProvider.notifier),
+          child: RefreshIndicator(
+            // Kegagalan ditampilkan sebagai state error di daftar, bukan dilempar.
+            onRefresh: () => ref
+                .refresh(homeItemsProvider.future)
+                .then<void>((_) {}, onError: (Object _) {}),
+            child: CustomScrollView(
+              key: const Key('home-scroll'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHome,
+                    AppSpacing.md,
+                    AppSpacing.pageHome,
+                    0,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      if (user != null) _Header(user: user),
                       const SizedBox(height: AppSpacing.lg),
+                      if (showBanner) ...[
+                        const VerificationBanner(),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
+                      _SearchField(
+                        controller: _search,
+                        onChanged: _onSearchChanged,
+                        onClear: _clearSearch,
+                        filterCount: filter.sheetFilterCount,
+                        onFilter: _openFilter,
+                      ),
                     ],
-                    _SearchField(
-                      controller: _search,
-                      onChanged: _onSearchChanged,
-                      onClear: _clearSearch,
-                      filterCount: filter.sheetFilterCount,
-                      onFilter: _openFilter,
-                    ),
-                  ],
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                  child: _KategoriChips(
-                    selected: filter.kategori,
-                    onSelected: _filter.setKategori,
                   ),
                 ),
-              ),
-              if (!filter.isActive)
-                padded(
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
-                      child: _PromoCard(
-                        onTap: () => _filter.setKategori(Kategori.camping),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.lg,
+                    ),
+                    child: _KategoriChips(
+                      selected: filter.kategori,
+                      onSelected: _filter.setKategori,
+                    ),
+                  ),
+                ),
+                if (!filter.isActive)
+                  padded(
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+                        child: _PromoCard(
+                          onTap: () => _filter.setKategori(Kategori.camping),
+                        ),
                       ),
                     ),
                   ),
+                ..._results(items, filter, padded),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height:
+                        MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+                  ),
                 ),
-              ..._results(items, filter, padded),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -222,12 +229,13 @@ class _HomePageState extends ConsumerState<HomePage> {
       ];
     }
 
-    Widget grid(List<ItemListing> l) =>
-        padded(SliverItemGrid(
-          listings: l,
-          onTap: _openItem,
-          aksiPojok: (l) => FavoritButton(itemId: l.item.id, diFoto: true),
-        ));
+    Widget grid(List<ItemListing> l) => padded(
+      SliverItemGrid(
+        listings: l,
+        onTap: _openItem,
+        aksiPojok: (l) => FavoritButton(itemId: l.item.id, diFoto: true),
+      ),
+    );
 
     if (filter.isActive) {
       return [
@@ -331,7 +339,10 @@ class _Header extends StatelessWidget {
             );
           },
         ),
-        AppAvatar(user: user, onTap: () => context.go(AppRoutes.profil)),
+        AppAvatar(
+          user: user.toPublic(),
+          onTap: () => context.go(AppRoutes.profil),
+        ),
       ],
     );
   }

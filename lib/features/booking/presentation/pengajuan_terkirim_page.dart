@@ -28,9 +28,8 @@ class PengajuanTerkirimPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bookings = ref.watch(myBookingsProvider);
-    final detail =
-        bookings.value?.where((d) => d.booking.id == bookingId).firstOrNull;
+    final bookings = ref.watch(bookingByIdProvider(bookingId));
+    final detail = bookings.value;
 
     final Widget content;
     if (bookings.hasValue && detail == null) {
@@ -54,7 +53,7 @@ class PengajuanTerkirimPage extends ConsumerWidget {
           icon: Icons.wifi_off_rounded,
           title: AppTeks.koneksiPutus,
           actionLabel: AppTeks.cobaLagi,
-          onAction: () => ref.invalidate(myBookingsProvider),
+          onAction: () => ref.invalidate(bookingByIdProvider(bookingId)),
         ),
       );
     } else {

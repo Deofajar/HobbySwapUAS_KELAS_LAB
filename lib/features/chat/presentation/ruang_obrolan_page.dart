@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -256,10 +257,16 @@ class _RuangObrolanPageState extends ConsumerState<RuangObrolanPage> {
       }
     });
     ref.listen(chatMessagesProvider(_id), (prev, next) {
-      final lama = prev?.value?.length ?? 0;
+      final lama = prev?.value ?? const <ChatMessage>[];
       final baru = next.value ?? const <ChatMessage>[];
       final me = ref.read(chatThreadProvider(_id)).value?.viewerId;
-      if (lama == 0 || baru.length <= lama || me == null) return;
+      // Halaman lama yang baru dimuat tidak mengubah pesan terakhir.
+      if (lama.isEmpty ||
+          baru.isEmpty ||
+          baru.last.id == lama.last.id ||
+          me == null) {
+        return;
+      }
       final dariLawan = baru.last.senderId != me;
       if (dariLawan &&
           _scroll.hasClients &&
@@ -367,7 +374,13 @@ class _RuangObrolanPageState extends ConsumerState<RuangObrolanPage> {
             Expanded(
               child: Stack(
                 children: [
-                  Positioned.fill(child: daftar),
+                  Positioned.fill(
+                    child: AppDaftarBerhalaman(
+                      notifier: ref.watch(chatMessagesProvider(_id).notifier),
+                      indikatorDiAtas: true,
+                      child: daftar,
+                    ),
+                  ),
                   if (_adaBaru)
                     Positioned(
                       left: 0,
@@ -761,7 +774,7 @@ class _Composer extends StatelessWidget {
 class _ProfilSingkat extends StatelessWidget {
   const _ProfilSingkat({required this.user, required this.onLapor});
 
-  final User user;
+  final PublicUser user;
   final VoidCallback onLapor;
 
   @override

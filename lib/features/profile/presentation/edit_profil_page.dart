@@ -195,7 +195,7 @@ class _EditProfilPageState extends ConsumerState<EditProfilPage> {
                         const SizedBox(height: AppSpacing.xl),
                         Center(
                           child: AppAvatar(
-                            user: preview,
+                            user: preview.toPublic(),
                             size: AppSizes.avatarEdit,
                             showBadge: false,
                           ),

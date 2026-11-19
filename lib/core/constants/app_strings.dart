@@ -1,6 +1,7 @@
 /// Teks UI yang dipakai berulang: label status & pesan umum. Teks khusus satu
 /// layar tetap di layarnya.
 abstract final class AppTeks {
+  static const segeraHadir = 'Segera hadir';
   // Pesan & aksi umum.
   static const koneksiPutus = 'Koneksi lagi putus. Coba lagi ya.';
   static const cobaLagi = 'Coba lagi';

@@ -24,8 +24,10 @@ abstract final class AppRoutes {
   static const resetPassword = '/reset-password';
   static String cekEmail(String email) =>
       Uri(path: lupaPasswordCek, queryParameters: {'email': email}).toString();
-  static String resetPasswordUntuk(String email) =>
-      Uri(path: resetPassword, queryParameters: {'email': email}).toString();
+  static String resetPasswordUntuk(String email, {String? token}) => Uri(
+        path: resetPassword,
+        queryParameters: {'email': email, 'token': ?token},
+      ).toString();
   static String loginDengan(String email) =>
       Uri(path: login, queryParameters: {'email': email}).toString();
 

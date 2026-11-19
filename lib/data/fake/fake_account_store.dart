@@ -38,6 +38,33 @@ class FakeAccountStore {
         .firstOrNull;
   }
 
+  /// Data publik user [id], untuk ditampilkan ke pengguna lain.
+  PublicUser? publik(String id) => byId(id)?.user.toPublic();
+
+  /// Token reset password yang masih berlaku: token → id user. Tidak disimpan
+  /// ke perangkat, seperti tautan reset yang kedaluwarsa.
+  final _tokenReset = <String, String>{};
+  var _tokenKe = 0;
+
+  String buatTokenReset(String userId) {
+    _tokenReset.removeWhere((_, id) => id == userId);
+    final token = 'rst-${++_tokenKe}-$userId';
+    _tokenReset[token] = userId;
+    return token;
+  }
+
+  /// Token terakhir untuk [email]; pengganti tautan di email (simulasi).
+  String? tokenResetUntuk(String email) {
+    final id = byIdentifier(email)?.user.id;
+    for (final e in _tokenReset.entries) {
+      if (e.value == id) return e.key;
+    }
+    return null;
+  }
+
+  /// Memakai [token]; mengembalikan id user, atau `null` bila tidak berlaku.
+  String? pakaiTokenReset(String token) => _tokenReset.remove(token);
+
   bool nimTaken(String nim) => _accounts.any((a) => a.user.nim == nim.trim());
 
   bool emailTaken(String email) => _accounts

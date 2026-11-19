@@ -62,6 +62,7 @@ enum ItemStatus {
 
 /// Isian form tambah/ubah barang.
 @immutable
+@JsonSerializable()
 class ItemInput {
   const ItemInput({
     required this.judul,
@@ -75,6 +76,9 @@ class ItemInput {
     this.minatBarter = const [],
   });
 
+  factory ItemInput.fromJson(Map<String, dynamic> json) =>
+      _$ItemInputFromJson(json);
+
   final String judul;
   final String deskripsi;
   final Kategori kategori;
@@ -84,10 +88,13 @@ class ItemInput {
   final int dendaPerHari;
   final bool bisaBarter;
   final List<Kategori> minatBarter;
+
+  Map<String, dynamic> toJson() => _$ItemInputToJson(this);
 }
 
 /// Barang beserta pemilik & status tampilnya (rating di kartu = rating pemilik).
 @immutable
+@JsonSerializable()
 class ItemListing {
   const ItemListing({
     required this.item,
@@ -96,10 +103,15 @@ class ItemListing {
     this.disewaSampai,
   });
 
+  factory ItemListing.fromJson(Map<String, dynamic> json) =>
+      _$ItemListingFromJson(json);
+
   final Item item;
-  final User owner;
+  final PublicUser owner;
   final ItemStatus status;
 
   /// Tanggal kembali sewa yang sedang berlangsung (bila [ItemStatus.disewa]).
   final DateTime? disewaSampai;
+
+  Map<String, dynamic> toJson() => _$ItemListingToJson(this);
 }

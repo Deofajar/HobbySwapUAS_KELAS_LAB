@@ -1,33 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/storage/session_storage.dart';
-import '../../../core/utils/clock.dart';
-import '../../../data/fake/fake_account_store.dart';
-import '../../../data/fake/fake_booking_store.dart';
-import '../../../data/fake/fake_item_store.dart';
-import '../../../data/fake/fake_laporan_store.dart';
-import '../../../data/fake/fake_notification_store.dart';
+import '../../../core/data/paged_notifier.dart';
+import '../../../core/data/repository_providers.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/laporan_repository.dart';
-import 'fake_laporan_repository.dart';
 
-final laporanRepositoryProvider = Provider<LaporanRepository>(
-  (ref) => FakeLaporanRepository(
-    store: ref.watch(fakeLaporanStoreProvider),
-    storage: ref.watch(sessionStorageProvider),
-    accounts: ref.watch(fakeAccountStoreProvider),
-    items: ref.watch(fakeItemStoreProvider),
-    bookings: ref.watch(fakeBookingStoreProvider),
-    now: ref.watch(clockProvider),
-    notifications: ref.watch(fakeNotificationStoreProvider),
-  ),
+export '../../../core/data/repository_providers.dart'
+    show laporanRepositoryProvider;
+
+final laporankuProvider = pagedProvider<LaporanView>(
+  (ref) {
+    final userId = ref.watch(authControllerProvider.select((u) => u?.id));
+    final repo = ref.watch(laporanRepositoryProvider);
+    if (userId == null) return halamanKosong;
+    return (cursor, limit) =>
+        repo.laporanku(userId, cursor: cursor, limit: limit);
+  },
+  (v) => v.laporan.id,
 );
-
-final laporankuProvider = StreamProvider.autoDispose<List<LaporanView>>((ref) {
-  final userId = ref.watch(authControllerProvider.select((u) => u?.id));
-  if (userId == null) return Stream.value(const []);
-  return ref.watch(laporanRepositoryProvider).laporanku(userId);
-}, retry: (_, _) => null);
 
 final laporanProvider =
     StreamProvider.autoDispose.family<LaporanView?, String>((ref, id) {

@@ -46,12 +46,6 @@ class AuthController extends Notifier<User?> {
         .updateProfile(nama: nama, bio: bio, warnaAvatar: warnaAvatar);
   }
 
-  Future<User> loginDenganGoogle(String email) async {
-    final user = await ref.read(authRepositoryProvider).loginDenganGoogle(email);
-    state = user;
-    return user;
-  }
-
   Future<void> hapusAkun() async {
     await ref.read(authRepositoryProvider).hapusAkun();
     state = null;

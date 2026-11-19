@@ -447,7 +447,7 @@ class _Sheet extends StatelessWidget {
 class _OwnerCard extends ConsumerWidget {
   const _OwnerCard({required this.owner, required this.itemId});
 
-  final User owner;
+  final PublicUser owner;
   final String itemId;
 
   @override

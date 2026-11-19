@@ -79,6 +79,9 @@ abstract final class AppSizes {
   static const double buttonHeight = 56;
   static const double fieldHeight = 54;
   static const double minTapTarget = 48;
+
+  /// Jarak ke ujung daftar saat halaman berikutnya mulai dimuat.
+  static const double muatLagiAmbang = 300;
   static const double logoMark = 56;
 
   /// Logo di Splash = gambar splash native (splash_logo.png 600 px @4x).

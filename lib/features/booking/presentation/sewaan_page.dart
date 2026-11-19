@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -61,9 +62,9 @@ class _SewaanPageState extends ConsumerState<SewaanPage> {
   }
 
   Future<void> _refresh() => Future.wait([
-        ref.refresh(myBookingsProvider.future),
-        ref.refresh(myReviewedBookingIdsProvider.future),
-      ]).then<void>((_) {}, onError: (Object _) {});
+    ref.refresh(myBookingsProvider.future),
+    ref.refresh(myReviewedBookingIdsProvider.future),
+  ]).then<void>((_) {}, onError: (Object _) {});
 
   Future<void> _batalkanSewa(BookingDetail d, DateTime today) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -119,41 +120,49 @@ class _SewaanPageState extends ConsumerState<SewaanPage> {
 
     List<BookingDetail> where(bool Function(StatusBooking s) test) =>
         all.where((d) => test(d.booking.status)).toList();
-    final aktif = where((s) =>
-        s == StatusBooking.disetujui || s == StatusBooking.berlangsung)
-      ..sort((a, b) => a.booking.tanggalMulai.compareTo(b.booking.tanggalMulai));
+    final aktif = where(
+      (s) => s == StatusBooking.disetujui || s == StatusBooking.berlangsung,
+    )..sort((a, b) => a.booking.tanggalMulai.compareTo(b.booking.tanggalMulai));
     final menunggu = where((s) => s == StatusBooking.menunggu);
-    final riwayat = where((s) =>
-        s == StatusBooking.selesai ||
-        s == StatusBooking.ditolak ||
-        s == StatusBooking.dibatalkan)
-      ..sort((a, b) =>
-          b.booking.tanggalKembali.compareTo(a.booking.tanggalKembali));
+    final riwayat =
+        where(
+          (s) =>
+              s == StatusBooking.selesai ||
+              s == StatusBooking.ditolak ||
+              s == StatusBooking.dibatalkan,
+        )..sort(
+          (a, b) =>
+              b.booking.tanggalKembali.compareTo(a.booking.tanggalKembali),
+        );
 
     SliverPadding padded(Widget child) => SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageHome),
-          sliver: SliverToBoxAdapter(child: child),
-        );
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageHome),
+      sliver: SliverToBoxAdapter(child: child),
+    );
 
     final List<Widget> content;
     if (bookings.hasError && !bookings.isLoading) {
       content = [
-        padded(AppEmptyState(
-          icon: Icons.wifi_off_rounded,
-          title: AppTeks.koneksiPutus,
-          actionLabel: AppTeks.cobaLagi,
-          onAction: () => ref.invalidate(myBookingsProvider),
-        )),
+        padded(
+          AppEmptyState(
+            icon: Icons.wifi_off_rounded,
+            title: AppTeks.koneksiPutus,
+            actionLabel: AppTeks.cobaLagi,
+            onAction: () => ref.invalidate(myBookingsProvider),
+          ),
+        ),
       ];
     } else if (!bookings.hasValue || !reviewed.hasValue) {
       content = [
-        padded(Skeletonizer(
-          child: _ActiveCard(
-            detail: _placeholder,
-            today: today,
-            onBatalkanSewa: () {},
+        padded(
+          Skeletonizer(
+            child: _ActiveCard(
+              detail: _placeholder,
+              today: today,
+              onBatalkanSewa: () {},
+            ),
           ),
-        )),
+        ),
       ];
     } else {
       final ratedIds = reviewed.value!;
@@ -165,32 +174,33 @@ class _SewaanPageState extends ConsumerState<SewaanPage> {
       ];
       final cards = switch (_tab) {
         SewaanTab.aktif => [
-            for (final d in aktif)
-              _ActiveCard(
-                detail: d,
-                today: today,
-                onBatalkanSewa: () => _batalkanSewa(d, today),
-              ),
-          ],
+          for (final d in aktif)
+            _ActiveCard(
+              detail: d,
+              today: today,
+              onBatalkanSewa: () => _batalkanSewa(d, today),
+            ),
+        ],
         SewaanTab.menunggu => [
-            for (final d in menunggu)
-              _CompactCard(
-                detail: d,
-                onBatalkan: () => _batalkan(d),
-                onSetujuCounter: () => _setujuCounter(d),
-              ),
-          ],
+          for (final d in menunggu)
+            _CompactCard(
+              detail: d,
+              onBatalkan: () => _batalkan(d),
+              onSetujuCounter: () => _setujuCounter(d),
+            ),
+        ],
         SewaanTab.riwayat => [
-            for (final d in perluRating) _RatingPromptCard(detail: d),
-            for (final d in riwayat) _CompactCard(detail: d),
-          ],
+          for (final d in perluRating) _RatingPromptCard(detail: d),
+          for (final d in riwayat) _CompactCard(detail: d),
+        ],
       };
       content = cards.isEmpty
           ? [padded(_empty(context))]
           : [
               SliverPadding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.pageHome),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.pageHome,
+                ),
                 sliver: SliverList.separated(
                   itemCount: cards.length,
                   separatorBuilder: (_, _) =>
@@ -204,42 +214,60 @@ class _SewaanPageState extends ConsumerState<SewaanPage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              padded(Padding(
-                padding: const EdgeInsets.only(
-                    top: AppSpacing.md, bottom: AppSpacing.lg),
-                child: Semantics(
-                  header: true,
-                  child: Text('Sewaan Saya',
-                      style: theme.textTheme.headlineMedium
-                          ?.merge(AppTextStyles.pageTitle)),
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(myBookingsProvider.notifier),
+          child: RefreshIndicator(
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                padded(
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: AppSpacing.md,
+                      bottom: AppSpacing.lg,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Sewaan Saya',
+                        style: theme.textTheme.headlineMedium?.merge(
+                          AppTextStyles.pageTitle,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              )),
-              padded(Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                child: AppSegmentedControl(
-                  selected: _tab.index,
-                  onChanged: (i) => setState(() => _tab = SewaanTab.values[i]),
-                  segments: [
-                    AppSegment('Aktif · ${aktif.length}',
-                        key: const Key('segmen-aktif')),
-                    AppSegment('Menunggu · ${menunggu.length}',
-                        key: const Key('segmen-menunggu')),
-                    const AppSegment('Riwayat', key: Key('segmen-riwayat')),
-                  ],
+                padded(
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                    child: AppSegmentedControl(
+                      selected: _tab.index,
+                      onChanged: (i) =>
+                          setState(() => _tab = SewaanTab.values[i]),
+                      segments: [
+                        AppSegment(
+                          'Aktif · ${aktif.length}',
+                          key: const Key('segmen-aktif'),
+                        ),
+                        AppSegment(
+                          'Menunggu · ${menunggu.length}',
+                          key: const Key('segmen-menunggu'),
+                        ),
+                        const AppSegment('Riwayat', key: Key('segmen-riwayat')),
+                      ],
+                    ),
+                  ),
                 ),
-              )),
-              ...content,
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+                ...content,
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height:
+                        MediaQuery.paddingOf(context).bottom + AppSpacing.xl,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -249,17 +277,17 @@ class _SewaanPageState extends ConsumerState<SewaanPage> {
   Widget _empty(BuildContext context) {
     final (IconData icon, String title) = switch (_tab) {
       SewaanTab.aktif => (
-          Icons.inventory_2_outlined,
-          'Belum ada sewa aktif. Yuk cari barang yang kamu butuhkan.'
-        ),
+        Icons.inventory_2_outlined,
+        'Belum ada sewa aktif. Yuk cari barang yang kamu butuhkan.',
+      ),
       SewaanTab.menunggu => (
-          Icons.hourglass_empty_rounded,
-          'Belum ada pengajuan yang menunggu jawaban.'
-        ),
+        Icons.hourglass_empty_rounded,
+        'Belum ada pengajuan yang menunggu jawaban.',
+      ),
       SewaanTab.riwayat => (
-          Icons.history_rounded,
-          'Belum ada riwayat sewa. Sewa pertamamu akan tercatat di sini.'
-        ),
+        Icons.history_rounded,
+        'Belum ada riwayat sewa. Sewa pertamamu akan tercatat di sini.',
+      ),
     };
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
@@ -294,10 +322,10 @@ String _sub(BookingDetail d) =>
     ' · dari ${namaPendek(d.pemilik.nama)}';
 
 /// Id user yang sedang masuk (sudut pandang kartu barter).
-String? _saya(BuildContext context) =>
-    ProviderScope.containerOf(context, listen: false)
-        .read(authControllerProvider)
-        ?.id;
+String? _saya(BuildContext context) => ProviderScope.containerOf(
+  context,
+  listen: false,
+).read(authControllerProvider)?.id;
 
 class _CardHeader extends StatelessWidget {
   const _CardHeader({required this.detail, required this.thumb});
@@ -324,9 +352,10 @@ class _CardHeader extends StatelessWidget {
           BarterTileTumpuk(atas: pinjam, bawah: pinjamkan!, size: thumb)
         else
           ItemThumb(
-              kategori: detail.item.kategori,
-              size: thumb,
-              radius: AppRadius.note),
+            kategori: detail.item.kategori,
+            size: thumb,
+            radius: AppRadius.note,
+          ),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Column(
@@ -336,18 +365,20 @@ class _CardHeader extends StatelessWidget {
                 pinjam.judul,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium
-                    ?.merge(AppTextStyles.bookingTitle),
+                style: theme.textTheme.titleMedium?.merge(
+                  AppTextStyles.bookingTitle,
+                ),
               ),
               const SizedBox(height: AppSpacing.xs / 2),
               Text(
                 barter
                     ? '${formatRentangPendek(b.tanggalMulai, b.tanggalKembali)}'
-                        ' · ditukar ${pinjamkan!.judul} dengan '
-                        '${namaPendek(lawan.nama)}'
+                          ' · ditukar ${pinjamkan!.judul} dengan '
+                          '${namaPendek(lawan.nama)}'
                     : _sub(detail),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: AppSpacing.sm),
               Wrap(
@@ -394,8 +425,9 @@ class _ActiveCard extends StatelessWidget {
     final berlangsung = b.status == StatusBooking.berlangsung;
     final sisa = sisaHariSewa(b.tanggalKembali, today);
     final terlambat = sisa < 0;
-    final progres =
-        terlambat ? 1.0 : progresSewa(b.tanggalMulai, b.tanggalKembali, today);
+    final progres = terlambat
+        ? 1.0
+        : progresSewa(b.tanggalMulai, b.tanggalKembali, today);
     final denda = hitungDenda(
       tanggalKembali: b.tanggalKembali,
       hariKembali: today,
@@ -426,8 +458,9 @@ class _ActiveCard extends StatelessWidget {
                 Text(
                   formatTanggalPendek(b.tanggalKembali),
                   style: theme.textTheme.bodySmall?.copyWith(
-                      color: terlambat ? scheme.error : scheme.onSurface,
-                      fontWeight: FontWeight.w700),
+                    color: terlambat ? scheme.error : scheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -447,7 +480,8 @@ class _ActiveCard extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         widthFactor: progres,
                         child: ColoredBox(
-                            color: terlambat ? scheme.error : colors.accentMid),
+                          color: terlambat ? scheme.error : colors.accentMid,
+                        ),
                       ),
                     ],
                   ),
@@ -461,7 +495,9 @@ class _ActiveCard extends StatelessWidget {
                 '(${denda.hari} hari)',
                 key: Key('denda-sementara-${b.id}'),
                 style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.error, fontWeight: FontWeight.w700),
+                  color: scheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ],
@@ -475,7 +511,8 @@ class _ActiveCard extends StatelessWidget {
                       ? 'Checklist pengembalian'
                       : 'Checklist ambil barang',
                   onPressed: () => context.push(
-                      AppRoutes.checklist(b.id, akhir: berlangsung)),
+                    AppRoutes.checklist(b.id, akhir: berlangsung),
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -539,8 +576,9 @@ class _CompactCard extends StatelessWidget {
               'Pemilik meminta ${detail.itemTawaran?.judul ?? 'barang lain'} '
               'sebagai gantinya. Setuju?',
               key: Key('counter-${b.id}'),
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             Align(
@@ -557,8 +595,9 @@ class _CompactCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Alasan pemilik: ${b.alasanTolak}',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
           if (onBatalkan != null)
@@ -605,20 +644,26 @@ class _RatingPromptCard extends StatelessWidget {
                     color: colors.warning.withValues(alpha: 0.18),
                     borderRadius: AppRadius.inputAll,
                   ),
-                  child: Icon(Icons.star_rounded,
-                      color: colors.warning, size: AppSizes.iconMd),
+                  child: Icon(
+                    Icons.star_rounded,
+                    color: colors.warning,
+                    size: AppSizes.iconMd,
+                  ),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Beri rating untuk ${detail.item.judul}',
-                          style: theme.textTheme.titleMedium),
+                      Text(
+                        'Beri rating untuk ${detail.item.judul}',
+                        style: theme.textTheme.titleMedium,
+                      ),
                       Text(
                         'Bantu mahasiswa lain memilih dengan aman',
                         style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant),
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -690,8 +735,9 @@ class _CancelSheetState extends ConsumerState<_CancelSheet> {
           '${widget.detail.item.judul} · '
           '${formatRentangPendek(b.tanggalMulai, b.tanggalKembali)}. '
           'Pemilik tidak perlu menjawab lagi.',
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: AppSpacing.xl),
         AppErrorSlot(message: _error),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -28,7 +29,7 @@ List<ReviewDetail> _untukPemilik(List<ReviewDetail> all) => [
 class _Ringkasan extends StatelessWidget {
   const _Ringkasan({required this.owner});
 
-  final User owner;
+  final PublicUser owner;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +60,7 @@ class UlasanSection extends ConsumerWidget {
   const UlasanSection({super.key, required this.itemId, required this.owner});
 
   final String itemId;
-  final User owner;
+  final PublicUser owner;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -139,65 +140,70 @@ class UlasanPage extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: Builder(
-          builder: (context) {
-            final kepala = <Widget>[
-              Row(
-                children: [
-                  AppBackButton(
-                    onPressed: () => context.canPop()
-                        ? context.pop()
-                        : context.go(AppRoutes.barangDetail(itemId)),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Ulasan',
-                        style: theme.textTheme.headlineMedium,
+        child: AppDaftarBerhalaman(
+          notifier: owner == null
+              ? null
+              : ref.watch(reviewsForUserProvider(owner.id).notifier),
+          child: Builder(
+            builder: (context) {
+              final kepala = <Widget>[
+                Row(
+                  children: [
+                    AppBackButton(
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.barangDetail(itemId)),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Ulasan',
+                          style: theme.textTheme.headlineMedium,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (owner != null) _Ringkasan(owner: owner),
-              const SizedBox(height: AppSpacing.xl),
-              if (async.hasError)
-                AppEmptyState(
-                  icon: Icons.wifi_off_rounded,
-                  title: AppTeks.koneksiPutus,
-                  actionLabel: AppTeks.cobaLagi,
-                  onAction: () => ref.invalidate(reviewsForUserProvider),
-                )
-              else if (!async.hasValue)
-                const Skeletonizer(child: Text('Memuat ulasan dari penyewa'))
-              else if (list.isEmpty)
-                const AppEmptyState(
-                  icon: Icons.rate_review_outlined,
-                  title: 'Belum ada ulasan',
+                  ],
                 ),
-            ];
-            final tampil = async.hasValue && !async.hasError
-                ? list
-                : const <ReviewDetail>[];
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageHome,
-                AppSpacing.md,
-                AppSpacing.pageHome,
-                AppSpacing.xxl,
-              ),
-              itemCount: kepala.length + tampil.length,
-              itemBuilder: (context, i) {
-                if (i < kepala.length) return kepala[i];
-                final j = i - kepala.length;
-                final tile = ReviewTile(detail: tampil[j]);
-                return j == 0 ? tile : Column(children: [_pemisah, tile]);
-              },
-            );
-          },
+                const SizedBox(height: AppSpacing.sm),
+                if (owner != null) _Ringkasan(owner: owner),
+                const SizedBox(height: AppSpacing.xl),
+                if (async.hasError)
+                  AppEmptyState(
+                    icon: Icons.wifi_off_rounded,
+                    title: AppTeks.koneksiPutus,
+                    actionLabel: AppTeks.cobaLagi,
+                    onAction: () => ref.invalidate(reviewsForUserProvider),
+                  )
+                else if (!async.hasValue)
+                  const Skeletonizer(child: Text('Memuat ulasan dari penyewa'))
+                else if (list.isEmpty)
+                  const AppEmptyState(
+                    icon: Icons.rate_review_outlined,
+                    title: 'Belum ada ulasan',
+                  ),
+              ];
+              final tampil = async.hasValue && !async.hasError
+                  ? list
+                  : const <ReviewDetail>[];
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHome,
+                  AppSpacing.md,
+                  AppSpacing.pageHome,
+                  AppSpacing.xxl,
+                ),
+                itemCount: kepala.length + tampil.length,
+                itemBuilder: (context, i) {
+                  if (i < kepala.length) return kepala[i];
+                  final j = i - kepala.length;
+                  final tile = ReviewTile(detail: tampil[j]);
+                  return j == 0 ? tile : Column(children: [_pemisah, tile]);
+                },
+              );
+            },
+          ),
         ),
       ),
     );
@@ -220,66 +226,71 @@ class UlasanTentangkuPage extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: Builder(
-          builder: (context) {
-            final kepala = <Widget>[
-              Row(
-                children: [
-                  AppBackButton(
-                    onPressed: () => context.canPop()
-                        ? context.pop()
-                        : context.go(AppRoutes.profil),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Ulasan tentangku',
-                        style: theme.textTheme.headlineMedium,
+        child: AppDaftarBerhalaman(
+          notifier: user == null
+              ? null
+              : ref.watch(reviewsForUserProvider(user.id).notifier),
+          child: Builder(
+            builder: (context) {
+              final kepala = <Widget>[
+                Row(
+                  children: [
+                    AppBackButton(
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.profil),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Ulasan tentangku',
+                          style: theme.textTheme.headlineMedium,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (user != null) _Ringkasan(owner: user),
-              const SizedBox(height: AppSpacing.xl),
-              if (async.hasError)
-                AppEmptyState(
-                  icon: Icons.wifi_off_rounded,
-                  title: AppTeks.koneksiPutus,
-                  actionLabel: AppTeks.cobaLagi,
-                  onAction: () => ref.invalidate(reviewsForUserProvider),
-                )
-              else if (!async.hasValue)
-                const Skeletonizer(child: Text('Memuat ulasan untukmu'))
-              else if (list.isEmpty)
-                const AppEmptyState(
-                  icon: Icons.rate_review_outlined,
-                  title: 'Belum ada ulasan tentangmu',
-                  message: 'Ulasan muncul setelah sewa selesai.',
+                  ],
                 ),
-            ];
-            final tampil = async.hasValue && !async.hasError
-                ? list
-                : const <ReviewDetail>[];
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.pageHome,
-                AppSpacing.md,
-                AppSpacing.pageHome,
-                AppSpacing.xxl,
-              ),
-              itemCount: kepala.length + tampil.length,
-              itemBuilder: (context, i) {
-                if (i < kepala.length) return kepala[i];
-                final j = i - kepala.length;
-                final tile = ReviewTile(detail: tampil[j]);
-                return j == 0 ? tile : Column(children: [_pemisah, tile]);
-              },
-            );
-          },
+                const SizedBox(height: AppSpacing.sm),
+                if (user != null) _Ringkasan(owner: user.toPublic()),
+                const SizedBox(height: AppSpacing.xl),
+                if (async.hasError)
+                  AppEmptyState(
+                    icon: Icons.wifi_off_rounded,
+                    title: AppTeks.koneksiPutus,
+                    actionLabel: AppTeks.cobaLagi,
+                    onAction: () => ref.invalidate(reviewsForUserProvider),
+                  )
+                else if (!async.hasValue)
+                  const Skeletonizer(child: Text('Memuat ulasan untukmu'))
+                else if (list.isEmpty)
+                  const AppEmptyState(
+                    icon: Icons.rate_review_outlined,
+                    title: 'Belum ada ulasan tentangmu',
+                    message: 'Ulasan muncul setelah sewa selesai.',
+                  ),
+              ];
+              final tampil = async.hasValue && !async.hasError
+                  ? list
+                  : const <ReviewDetail>[];
+              return ListView.builder(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHome,
+                  AppSpacing.md,
+                  AppSpacing.pageHome,
+                  AppSpacing.xxl,
+                ),
+                itemCount: kepala.length + tampil.length,
+                itemBuilder: (context, i) {
+                  if (i < kepala.length) return kepala[i];
+                  final j = i - kepala.length;
+                  final tile = ReviewTile(detail: tampil[j]);
+                  return j == 0 ? tile : Column(children: [_pemisah, tile]);
+                },
+              );
+            },
+          ),
         ),
       ),
     );

@@ -1,8 +1,13 @@
+import 'package:json_annotation/json_annotation.dart';
+
+import '../../../core/data/page.dart';
 import '../../auth/domain/user.dart';
 import '../../booking/domain/booking.dart';
 import '../../item/domain/item.dart';
 import 'chat_message.dart';
 import 'chat_thread.dart';
+
+part 'chat_repository.g.dart';
 
 class ChatException implements Exception {
   const ChatException(this.message);
@@ -14,6 +19,7 @@ class ChatException implements Exception {
 }
 
 /// Thread yang sudah digabung dengan data tampilannya, dilihat dari [viewerId].
+@JsonSerializable()
 class ChatThreadView {
   const ChatThreadView({
     required this.thread,
@@ -25,9 +31,12 @@ class ChatThreadView {
     this.terakhir,
   });
 
+  factory ChatThreadView.fromJson(Map<String, dynamic> json) =>
+      _$ChatThreadViewFromJson(json);
+
   final ChatThread thread;
   final String viewerId;
-  final User lawan;
+  final PublicUser lawan;
   final Item item;
   final Booking? booking;
 
@@ -43,17 +52,28 @@ class ChatThreadView {
 
   /// Viewer adalah pemilik barang di thread ini.
   bool get sayaPemilik => item.ownerId == viewerId;
+
+  Map<String, dynamic> toJson() => _$ChatThreadViewToJson(this);
 }
 
 abstract interface class ChatRepository {
   /// Thread milik [userId], pesan terbaru di atas.
-  Stream<List<ChatThreadView>> threadsFor(String userId);
+  Stream<Page<ChatThreadView>> threadsFor(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// Satu thread (header & kartu transaksi ruang obrolan).
   Stream<ChatThreadView?> thread(String threadId, String userId);
 
-  /// Pesan di thread, urut lama → baru.
-  Stream<List<ChatMessage>> messages(String threadId);
+  /// Pesan di thread. Halaman pertama = pesan terbaru; `nextCursor` menuju
+  /// pesan yang lebih lama. Isi tiap halaman urut lama → baru.
+  Stream<Page<ChatMessage>> messages(
+    String threadId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// `true` selama lawan bicara [userId] sedang mengetik.
   Stream<bool> typing(String threadId, String userId);

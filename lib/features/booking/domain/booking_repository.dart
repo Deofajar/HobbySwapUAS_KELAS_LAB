@@ -1,5 +1,7 @@
+import '../../../core/data/page.dart';
 import '../../item/domain/item.dart';
 import 'booking.dart';
+import 'owner_stats.dart';
 
 class BookingException implements Exception {
   const BookingException(this.message);
@@ -29,10 +31,22 @@ abstract interface class BookingRepository {
   });
 
   /// Terbaru dulu.
-  Future<List<BookingDetail>> bookingsForRenter(String userId);
+  Future<Page<BookingDetail>> bookingsForRenter(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// Semua sewa atas barang milik [userId], terbaru dulu.
-  Future<List<BookingDetail>> bookingsForOwner(String userId);
+  Future<Page<BookingDetail>> bookingsForOwner(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
+
+  /// Angka ringkasan user yang sedang masuk. Dihitung dari semua sewa, bukan
+  /// hanya halaman yang sudah dimuat layar.
+  Future<RingkasanSewa> ringkasan();
 
   /// Tanggal yang tidak bisa disewa: blokir pemilik + sewa disetujui/berlangsung.
   Future<List<RentangTanggal>> blockedDates(String itemId);

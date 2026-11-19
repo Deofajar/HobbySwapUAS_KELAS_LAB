@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import '../../item/domain/item.dart';
 
 /// Barang favorit per user (tersimpan di perangkat untuk sekarang).
@@ -9,5 +10,9 @@ abstract interface class FavoriteRepository {
   Future<void> setFavorit(String itemId, {required bool favorit});
 
   /// Barang favorit [userId] yang masih ada, terbaru ditandai dulu.
-  Future<List<ItemListing>> favoritku(String userId);
+  Future<Page<ItemListing>> favoritku(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 }

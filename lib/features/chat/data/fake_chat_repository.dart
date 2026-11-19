@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../../../core/data/page.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../data/fake/fake_account_store.dart';
 import '../../../data/fake/fake_booking_store.dart';
@@ -86,7 +87,7 @@ class FakeChatRepository implements ChatRepository {
   }
 
   ChatThreadView? _view(ChatThread t, String userId) {
-    final lawan = _accounts.byId(t.lawanDari(userId))?.user;
+    final lawan = _accounts.publik(t.lawanDari(userId));
     final item = _items.byId(t.itemId);
     if (lawan == null || item == null) return null;
     final booking = t.bookingId == null ? null : _bookings.byId(t.bookingId!);
@@ -117,8 +118,12 @@ class FakeChatRepository implements ChatRepository {
   }
 
   @override
-  Stream<List<ChatThreadView>> threadsFor(String userId) =>
-      _live(() => _views(userId), jeda: true);
+  Stream<Page<ChatThreadView>> threadsFor(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) =>
+      _live(() => halamanDari(_views(userId), cursor, limit), jeda: true);
 
   @override
   Stream<ChatThreadView?> thread(String threadId, String userId) => _live(() {
@@ -127,8 +132,15 @@ class FakeChatRepository implements ChatRepository {
       });
 
   @override
-  Stream<List<ChatMessage>> messages(String threadId) =>
-      _live(() => _store.messagesOf(threadId), jeda: true);
+  Stream<Page<ChatMessage>> messages(
+    String threadId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) =>
+      _live(
+        () => halamanDariAkhir(_store.messagesOf(threadId), cursor, limit),
+        jeda: true,
+      );
 
   @override
   Stream<bool> typing(String threadId, String userId) => _live(() {

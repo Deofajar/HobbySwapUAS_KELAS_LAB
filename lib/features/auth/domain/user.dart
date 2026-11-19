@@ -34,3 +34,39 @@ abstract class User with _$User {
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 }
+
+/// Data yang boleh dilihat pengguna lain (tanpa email & NIM). [User] lengkap
+/// hanya untuk akun yang sedang masuk.
+@freezed
+abstract class PublicUser with _$PublicUser {
+  const factory PublicUser({
+    required String id,
+    required String nama,
+    String? prodi,
+    String? fakultas,
+    @Default(WarnaAvatar.hijau) WarnaAvatar warnaAvatar,
+    String? bio,
+    @Default(StatusVerifikasi.belum) StatusVerifikasi statusVerifikasi,
+    @Default(0) double rating,
+    @Default(0) int jumlahUlasan,
+    @Default(0) int jumlahBatalMendadak,
+  }) = _PublicUser;
+
+  factory PublicUser.fromJson(Map<String, dynamic> json) =>
+      _$PublicUserFromJson(json);
+}
+
+extension UserPublik on User {
+  PublicUser toPublic() => PublicUser(
+        id: id,
+        nama: nama,
+        prodi: prodi,
+        fakultas: fakultas,
+        warnaAvatar: warnaAvatar,
+        bio: bio,
+        statusVerifikasi: statusVerifikasi,
+        rating: rating,
+        jumlahUlasan: jumlahUlasan,
+        jumlahBatalMendadak: jumlahBatalMendadak,
+      );
+}

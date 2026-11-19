@@ -16,7 +16,7 @@ class AppAvatar extends StatelessWidget {
     this.showBadge = true,
   });
 
-  final User user;
+  final PublicUser user;
   final double size;
   final VoidCallback? onTap;
 

@@ -1,6 +1,8 @@
 # Kontrak API HobbySwap (usulan)
 
-Usulan REST untuk Spring Boot, dipetakan dari semua method di 11 kontrak repository (`lib/features/*/domain/*_repository.dart`, 69 anggota). Ini usulan untuk dibahas tim backend, belum ada server yang menerapkannya.
+Usulan REST untuk Spring Boot, dipetakan dari semua method kontrak repository (`lib/features/*/domain/*_repository.dart`): 11 kontrak data dengan 68 anggota, plus `AiRepository`. `AlatDemoRepository` hanya alat data contoh dan tidak punya endpoint. Ini usulan untuk dibahas tim backend, belum ada server yang menerapkannya.
+
+Pemilihan implementasi ada di satu file, `lib/core/data/repository_providers.dart`, lewat flag `useFakeData` (default `true`; `--dart-define=USE_FAKE_DATA=false` untuk API setelah M12).
 
 ## Konvensi
 
@@ -8,7 +10,7 @@ Usulan REST untuk Spring Boot, dipetakan dari semua method di 11 kontrak reposit
 - **Identitas:** server mengambil user dari JWT. Parameter `userId` di kontrak Dart tidak dikirim atau tidak dipercaya.
 - **Tanggal:** tanggal sewa memakai `yyyy-MM-dd` (tanpa jam, rentang inklusif). Waktu kejadian memakai ISO-8601 dengan offset.
 - **Uang:** bilangan bulat Rupiah.
-- **Daftar:** kolom "Paging" = menerima `page` dan `size`, lalu membalas `{ "items": [], "page": 0, "size": 20, "total": 0 }`. Kontrak Dart sekarang membalas `List` tanpa paging; lihat `audit-backend.md`.
+- **Daftar:** tanda `(Paging)` = menerima query `cursor` dan `limit` (bawaan 20), lalu membalas `Page<T>`: `{ "items": [], "nextCursor": "..." }`. `nextCursor` `null` berarti halaman terakhir. Cursor bersifat rahasia bagi klien; server bebas memakai id atau waktu, jangan offset untuk data yang sering berubah.
 
 ### Keterangan kolom
 
@@ -45,17 +47,17 @@ Kolom "Error" di tabel hanya menulis kode khusus endpoint itu. `401` berlaku unt
 | DTO | Isi | Dari |
 |---|---|---|
 | `UserDto` | semua field `User` | `User`, hanya untuk diri sendiri |
-| `PublicUserDto` | `id, nama, fotoProfil, fakultas, prodi, bio, warnaAvatar, statusVerifikasi, rating, jumlahUlasan, jumlahBatalMendadak` | **Tanpa `nim` dan `email`** |
-| `ItemListingDto` | `item, owner: PublicUserDto, status, disewaSampai` | `ItemListing` |
+| `PublicUser` | `id, nama, prodi, fakultas, warnaAvatar, bio, statusVerifikasi, rating, jumlahUlasan, jumlahBatalMendadak` | Untuk menampilkan orang lain. **Tanpa `nim` dan `email`** |
+| `ItemListingDto` | `item, owner: PublicUser, status, disewaSampai` | `ItemListing` |
 | `ItemInputDto` | `judul, deskripsi, kategori, hargaPerHari, lokasiKampus, daftarFoto[], dendaPerHari, bisaBarter, minatBarter[]` | `ItemInput` |
 | `BookingDetailDto` | `booking, item, penyewa, pemilik, itemTawaran?` | `BookingDetail` |
 | `ChatThreadViewDto` | `thread, lawan, item, booking?, itemTawaran?, terakhir?` (`viewerId` dari JWT) | `ChatThreadView` |
 | `LaporanViewDto` | `laporan, pelapor, terlapor, item?` | `LaporanView` |
-| `ReviewDetailDto` | `review, dari: PublicUserDto` | `ReviewDetail` |
+| `ReviewDetailDto` | `review, dari: PublicUser` | `ReviewDetail` |
 
 ## Auth & akun
 
-`AuthRepository` (11 anggota).
+`AuthRepository` (9 anggota).
 
 | Method repo | Endpoint | Auth | Tanda | Body | Respons | Error | Prioritas |
 |---|---|---|---|---|---|---|---|
@@ -66,13 +68,12 @@ Kolom "Error" di tabel hanya menulis kode khusus endpoint itu. `401` berlaku unt
 | `restoreSession`, `currentUser` | `GET /me` | Login | | | 200 `UserDto` | 401, klien menghapus sesi | P0 |
 | `updateProfile` | `PATCH /me` | Login | | `{nama, bio?, warnaAvatar}` | 200 `UserDto` | | P1 |
 | `hapusAkun` | `DELETE /me` | Login | | `{konfirmasi: "HAPUS"}` | 204 | 409 bila masih ada sewa aktif (usulan) | P2 |
-| `kirimTautanReset` | `POST /auth/password/forgot` | Publik | | `{email}` | 202, selalu sama walau email tidak terdaftar | 429 | P2 |
+| `requestPasswordReset` | `POST /auth/password/forgot` | Publik | | `{email}` | 202, selalu sama walau email tidak terdaftar | 429 | P2 |
 | `resetPassword` | `POST /auth/password/reset` | Publik | | `{token, passwordBaru}` | 204 | 400 `RESET_TOKEN_INVALID` | P2 |
-| `loginDenganGoogle` | `POST /auth/google` | Publik | | `{idToken}` | 200 sama dengan login | 401 `GOOGLE_TOKEN_INVALID`, 404 `ACCOUNT_NOT_REGISTERED` | P2 |
 
 - `currentUser` adalah getter lokal: klien menyimpan hasil `GET /me`.
-- `akunGoogle` tidak punya endpoint. Daftar akun datang dari Google Sign-In di perangkat.
-- `resetPassword` dan `loginDenganGoogle` **harus diubah kontraknya**: sekarang hanya menerima email, jadi siapa pun bisa mengambil alih akun bila dibawa apa adanya ke server.
+- Reset password memakai token sekali pakai dari tautan di email: `resetPassword(token, passwordBaru)`.
+- Login Google **di luar cakupan backend MVP**. Tombolnya tetap ada dan menampilkan "Segera hadir".
 
 ## Verifikasi KTM
 
@@ -114,7 +115,7 @@ Alurnya: unggah dulu, lalu kirim URL-nya di body endpoint lain. Server hanya men
 
 ## Sewa
 
-`BookingRepository`, bagian sewa (11 method).
+`BookingRepository`, bagian sewa (12 method).
 
 | Method repo | Endpoint | Auth | Tanda | Body | Respons | Error | Prioritas |
 |---|---|---|---|---|---|---|---|
@@ -122,6 +123,7 @@ Alurnya: unggah dulu, lalu kirim URL-nya di body endpoint lain. Server hanya men
 | `bookingsForRenter` | `GET /me/bookings` | Login | | (Paging) | 200 `BookingDetailDto[]` | | P0 |
 | `bookingsForOwner` | `GET /me/item-bookings` | Login | | (Paging) | 200 `BookingDetailDto[]` | | P0 |
 | `bookingById` | `GET /bookings/{id}` | Login | | | 200 `BookingDetailDto` | 403, 404 | P0 |
+| `ringkasan` | `GET /me/booking-summary` | Login | | | 200 `RingkasanSewa` (dihitung dari semua sewa, untuk Profil, Barang Saya, dan badge) | | P0 |
 | `blockedDates` | `GET /items/{id}/blocked-dates` | Login | | | 200 `RentangTanggal[]` | 404 | P0 |
 | `approve` | `POST /bookings/{id}/approve` | Login | | | 200 `{autoDitolak: n}` | 403, 404, 409 `BOOKING_CONFLICT`, 409 `CONFLICT` | P0 |
 | `reject` | `POST /bookings/{id}/reject` | Login | | `{alasan}` | 204 | 403, 404, 409 | P0 |
@@ -163,7 +165,7 @@ Menyetujui, menolak, dan membatalkan barter memakai endpoint sewa di atas.
 |---|---|---|---|---|---|---|---|
 | `submit` | `POST /bookings/{id}/reviews` | Login | | `{bintang, teks?, tag[]}` | 201 `Review` | 403, 404, 409 belum selesai atau sudah menilai | P0 |
 | `reviewsFor` | `GET /users/{id}/reviews` | Login | | (Paging) | 200 `ReviewDetailDto[]` | 404 | P0 |
-| `reviewsBy` | `GET /me/reviews/written` | Login | | | 200 `Review[]` | | P0 |
+| `reviewsBy` | `GET /me/reviews/written` | Login | | (Paging) | 200 `Review[]` | | P0 |
 
 ## Notifikasi
 
@@ -189,7 +191,7 @@ Menyetujui, menolak, dan membatalkan barter memakai endpoint sewa di atas.
 | `threadsFor` | `GET /me/threads` | Login | RT | (Paging) | 200 `ChatThreadViewDto[]` | | P1 |
 | `thread` | `GET /threads/{id}` | Login | RT | | 200 `ChatThreadViewDto` | 403, 404 | P1 |
 | `openOrCreate` | `POST /threads` | Login | | `{otherUserId, itemId, bookingId?}` | 200 atau 201 `ChatThread` | 404, 409 `OWN_ITEM` | P1 |
-| `messages` | `GET /threads/{id}/messages` | Login | RT | query `before?, size` | 200 `ChatMessage[]`, lama ke baru | 403, 404 | P1 |
+| `messages` | `GET /threads/{id}/messages` | Login | RT | (Paging) | 200 `Page<ChatMessage>`: halaman pertama = pesan terbaru, `nextCursor` menuju pesan lebih lama, isi tiap halaman lama ke baru | 403, 404 | P1 |
 | `send` | `POST /threads/{id}/messages` | Login | RT | `{tipe, isi, payload?}`; foto: URL dari `/uploads` di `payload` | 201 `ChatMessage` | 403, 400 teks kosong atau tipe `sistem` | P1 |
 | `markRead` | `POST /threads/{id}/read` | Login | | | 204 | 403, 404 | P1 |
 | `respondCod` | `POST /messages/{id}/cod-response` | Login | | `{setuju}` | 200 `ChatMessage` | 403, 404, 409 sudah dijawab | P1 |
@@ -238,13 +240,13 @@ Dua endpoint admin dibutuhkan karena banding dan laporan perilaku sekarang "dite
 
 ## AI (proxy Groq)
 
-Tidak ada di kontrak repository: `lib/core/ai/groq_client.dart` memanggil Groq langsung dari aplikasi. Harus pindah ke server supaya API key tidak ikut di APK.
+`AiRepository` (3 method + `aktif`). Sekarang `GroqAiRepository` memanggil Groq langsung bila ada `--dart-define=GROQ_API_KEY`, dan `FakeAiRepository` mematikan fitur bila tidak ada. Panggilan harus pindah ke server supaya API key tidak ikut di APK. `aktif` tidak punya endpoint: nilainya dari konfigurasi.
 
 | Method repo | Endpoint | Auth | Tanda | Body | Respons | Error | Prioritas |
 |---|---|---|---|---|---|---|---|
-| `saranBarterProvider` | `POST /ai/barter-suggestion` | Login | | `{targetItemId}` | 200 `{itemId, alasan}` atau 204 | 429, 503 `AI_UNAVAILABLE` | P2 |
-| `peringatanPenipuanProvider` | `POST /ai/scam-check` | Login | | `{messageId}` | 200 `{curiga, alasan?}` | 403, 429, 503 | P2 |
-| `ringkasanUlasanProvider` | `GET /users/{id}/reviews/summary` | Login | | | 200 `{ringkasan}` atau 204 | 429, 503 | P2 |
+| `saranBarter` | `POST /ai/barter-suggestion` | Login | | `{targetItemId}` | 200 `{itemId, alasan}` atau 204 | 429, 503 `AI_UNAVAILABLE` | P2 |
+| `periksaPenipuan` | `POST /ai/scam-check` | Login | | `{messageId}` | 200 `{curiga, alasan?}` | 403, 429, 503 | P2 |
+| `ringkasUlasan` | `GET /users/{id}/reviews/summary` | Login | | | 200 `{ringkasan}` atau 204 | 429, 503 | P2 |
 
 ## Realtime
 

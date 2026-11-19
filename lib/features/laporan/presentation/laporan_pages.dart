@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -46,15 +47,15 @@ class LaporanStatusBadge extends StatelessWidget {
   }
 }
 
-String _judulLaporan(LaporanView v) =>
-    v.item == null ? 'Laporan pengguna' : 'Laporan ${v.laporan.jenis.label.toLowerCase()}';
+String _judulLaporan(LaporanView v) => v.item == null
+    ? 'Laporan pengguna'
+    : 'Laporan ${v.laporan.jenis.label.toLowerCase()}';
 
 String _usulanTeks(Laporan l) => switch (l.usulan) {
-      UsulanPenyelesaian.gantiRugi =>
-        'Ganti rugi ${formatRupiah(l.nominal ?? 0)}',
-      final u? => u.label,
-      null => 'Ditinjau tim HobbySwap',
-    };
+  UsulanPenyelesaian.gantiRugi => 'Ganti rugi ${formatRupiah(l.nominal ?? 0)}',
+  final u? => u.label,
+  null => 'Ditinjau tim HobbySwap',
+};
 
 /// /laporan — laporan yang kubuat dan laporan terkait sewa tentang aku.
 class LaporankuPage extends ConsumerWidget {
@@ -68,26 +69,29 @@ class LaporankuPage extends ConsumerWidget {
 
     final Widget? body = switch (async) {
       AsyncError() when !async.hasValue => AppEmptyState(
-          icon: Icons.wifi_off_rounded,
-          title: AppTeks.koneksiPutus,
-          actionLabel: AppTeks.cobaLagi,
-          onAction: () => ref.invalidate(laporankuProvider),
-        ),
+        icon: Icons.wifi_off_rounded,
+        title: AppTeks.koneksiPutus,
+        actionLabel: AppTeks.cobaLagi,
+        onAction: () => ref.invalidate(laporankuProvider),
+      ),
       _ when !async.hasValue => const Skeletonizer(
-          child: Column(children: [
+        child: Column(
+          children: [
             ListTile(title: Text('Memuat laporan'), subtitle: Text('Sebentar')),
             ListTile(title: Text('Memuat laporan'), subtitle: Text('Sebentar')),
-          ]),
+          ],
         ),
+      ),
       _ when list.isEmpty => const Padding(
-          padding: EdgeInsets.only(top: AppSpacing.xxl),
-          child: AppEmptyState(
-            icon: Icons.flag_outlined,
-            title: 'Belum ada laporan.',
-            message: 'Laporan kerusakan atau pengguna yang kamu buat akan '
-                'muncul di sini.',
-          ),
+        padding: EdgeInsets.only(top: AppSpacing.xxl),
+        child: AppEmptyState(
+          icon: Icons.flag_outlined,
+          title: 'Belum ada laporan.',
+          message:
+              'Laporan kerusakan atau pengguna yang kamu buat akan '
+              'muncul di sini.',
         ),
+      ),
       _ => null,
     };
 
@@ -95,9 +99,8 @@ class LaporankuPage extends ConsumerWidget {
       Row(
         children: [
           AppBackButton(
-            onPressed: () => context.canPop()
-                ? context.pop()
-                : context.go(AppRoutes.profil),
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.profil),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -113,19 +116,26 @@ class LaporankuPage extends ConsumerWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-              AppSpacing.md, AppSpacing.pageHome, AppSpacing.xxl),
-          itemCount: kepala.length + (body == null ? list.length : 1),
-          itemBuilder: (context, i) {
-            if (i < kepala.length) return kepala[i];
-            if (body != null) return body;
-            final v = list[i - kepala.length];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: _LaporanRow(view: v),
-            );
-          },
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(laporankuProvider.notifier),
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHome,
+              AppSpacing.md,
+              AppSpacing.pageHome,
+              AppSpacing.xxl,
+            ),
+            itemCount: kepala.length + (body == null ? list.length : 1),
+            itemBuilder: (context, i) {
+              if (i < kepala.length) return kepala[i];
+              if (body != null) return body;
+              final v = list[i - kepala.length];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                child: _LaporanRow(view: v),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -141,8 +151,9 @@ class _LaporanRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l = view.laporan;
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final siapa = view.sayaPelapor
         ? 'Kamu melaporkan ${view.terlapor.nama}'
         : 'Dilaporkan ${view.pelapor.nama}';
@@ -200,12 +211,13 @@ class LaporanDetailPage extends ConsumerStatefulWidget {
 class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
   bool _busy = false;
 
-  void _back() => context.canPop()
-      ? context.pop()
-      : context.go(AppRoutes.laporanku);
+  void _back() =>
+      context.canPop() ? context.pop() : context.go(AppRoutes.laporanku);
 
-  Future<void> _aksi(Future<Laporan> Function(LaporanRepository r) f,
-      String pesan) async {
+  Future<void> _aksi(
+    Future<Laporan> Function(LaporanRepository r) f,
+    String pesan,
+  ) async {
     setState(() => _busy = true);
     try {
       await f(ref.read(laporanRepositoryProvider));
@@ -270,9 +282,10 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
     final today = dateOnly(ref.watch(clockProvider)());
     final selesai = l.status == StatusLaporan.selesai;
     final menunggu = switch (l.status) {
-      StatusLaporan.menungguTanggapan => l.usulan == null
-          ? 'Ditinjau tim HobbySwap'
-          : 'Menunggu tanggapan ${v.terlapor.nama}',
+      StatusLaporan.menungguTanggapan =>
+        l.usulan == null
+            ? 'Ditinjau tim HobbySwap'
+            : 'Menunggu tanggapan ${v.terlapor.nama}',
       StatusLaporan.diterima => 'Menunggu ${v.pelapor.nama} menandai selesai',
       StatusLaporan.dibanding => 'Ditinjau tim HobbySwap',
       StatusLaporan.selesai => null,
@@ -288,8 +301,10 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
             key: const Key('laporan-terima'),
             label: 'Terima usulan',
             isLoading: _busy,
-            onPressed: () => _aksi((r) => r.terimaUsulan(l.id),
-                'Usulan diterima. Selesaikan bersama pemilik, ya.'),
+            onPressed: () => _aksi(
+              (r) => r.terimaUsulan(l.id),
+              'Usulan diterima. Selesaikan bersama pemilik, ya.',
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           AppButton(
@@ -298,8 +313,10 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
             variant: AppButtonVariant.secondary,
             onPressed: _busy
                 ? null
-                : () => _aksi((r) => r.ajukanBanding(l.id),
-                    'Diteruskan ke tim HobbySwap untuk ditinjau.'),
+                : () => _aksi(
+                    (r) => r.ajukanBanding(l.id),
+                    'Diteruskan ke tim HobbySwap untuk ditinjau.',
+                  ),
           ),
         ],
       );
@@ -319,8 +336,12 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-                    AppSpacing.md, AppSpacing.pageHome, AppSpacing.xl),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHome,
+                  AppSpacing.md,
+                  AppSpacing.pageHome,
+                  AppSpacing.xl,
+                ),
                 children: [
                   Row(
                     children: [
@@ -329,8 +350,10 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
                       Expanded(
                         child: Semantics(
                           header: true,
-                          child: Text(_judulLaporan(v),
-                              style: text.headlineMedium),
+                          child: Text(
+                            _judulLaporan(v),
+                            style: text.headlineMedium,
+                          ),
                         ),
                       ),
                     ],
@@ -364,8 +387,9 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
                           Text(
                             _usulanTeks(l),
                             key: const Key('laporan-usulan'),
-                            style: text.titleMedium
-                                ?.copyWith(color: colors.accentText),
+                            style: text.titleMedium?.copyWith(
+                              color: colors.accentText,
+                            ),
                           ),
                         ],
                         if (l.itemChecklistBermasalah.isNotEmpty) ...[
@@ -406,8 +430,12 @@ class _LaporanDetailPageState extends ConsumerState<LaporanDetailPage> {
             ),
             if (aksi != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-                    AppSpacing.sm, AppSpacing.pageHome, AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.pageHome,
+                  AppSpacing.sm,
+                  AppSpacing.pageHome,
+                  AppSpacing.lg,
+                ),
                 child: aksi,
               ),
           ],

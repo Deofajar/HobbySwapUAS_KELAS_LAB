@@ -37,11 +37,9 @@ class ItemCard extends StatelessWidget {
       hargaPerHari: 25000,
       lokasiKampus: 'Kampus USU',
     ),
-    owner: User(
+    owner: PublicUser(
       id: '',
       nama: '',
-      nim: '',
-      email: '',
       rating: 4.8,
       jumlahUlasan: 1,
     ),

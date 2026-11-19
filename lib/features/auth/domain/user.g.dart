@@ -59,3 +59,37 @@ const _$StatusVerifikasiEnumMap = {
   StatusVerifikasi.menunggu: 'menunggu',
   StatusVerifikasi.terverifikasi: 'terverifikasi',
 };
+
+_PublicUser _$PublicUserFromJson(Map<String, dynamic> json) => _PublicUser(
+  id: json['id'] as String,
+  nama: json['nama'] as String,
+  prodi: json['prodi'] as String?,
+  fakultas: json['fakultas'] as String?,
+  warnaAvatar:
+      $enumDecodeNullable(_$WarnaAvatarEnumMap, json['warnaAvatar']) ??
+      WarnaAvatar.hijau,
+  bio: json['bio'] as String?,
+  statusVerifikasi:
+      $enumDecodeNullable(
+        _$StatusVerifikasiEnumMap,
+        json['statusVerifikasi'],
+      ) ??
+      StatusVerifikasi.belum,
+  rating: (json['rating'] as num?)?.toDouble() ?? 0,
+  jumlahUlasan: (json['jumlahUlasan'] as num?)?.toInt() ?? 0,
+  jumlahBatalMendadak: (json['jumlahBatalMendadak'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$PublicUserToJson(_PublicUser instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'nama': instance.nama,
+      'prodi': instance.prodi,
+      'fakultas': instance.fakultas,
+      'warnaAvatar': _$WarnaAvatarEnumMap[instance.warnaAvatar]!,
+      'bio': instance.bio,
+      'statusVerifikasi': _$StatusVerifikasiEnumMap[instance.statusVerifikasi]!,
+      'rating': instance.rating,
+      'jumlahUlasan': instance.jumlahUlasan,
+      'jumlahBatalMendadak': instance.jumlahBatalMendadak,
+    };

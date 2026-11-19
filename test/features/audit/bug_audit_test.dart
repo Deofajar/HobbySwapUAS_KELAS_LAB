@@ -88,13 +88,15 @@ void main() {
     });
 
     test('ubah barang bisa menyalakan dan mematikan barter', () async {
-      final baru = await itemRepo.create(const ItemInput(
-        judul: 'Drone DJI Mini 2',
-        deskripsi: 'Termasuk 3 baterai, remote, dan tas. Kondisi mulus.',
-        kategori: Kategori.kamera,
-        hargaPerHari: 60000,
-        lokasiKampus: 'FMIPA',
-      ));
+      final baru = await itemRepo.create(
+        const ItemInput(
+          judul: 'Drone DJI Mini 2',
+          deskripsi: 'Termasuk 3 baterai, remote, dan tas. Kondisi mulus.',
+          kategori: Kategori.kamera,
+          hargaPerHari: 60000,
+          lokasiKampus: 'FMIPA',
+        ),
+      );
       expect(baru.bisaBarter, isFalse);
 
       final nyala = await itemRepo.update(baru.id, inputBarter);
@@ -134,65 +136,87 @@ void main() {
       expect(tersimpan.minatBarter, [Kategori.game, Kategori.musik]);
     });
 
-    testWidgets('dari form sampai chip Beranda & tombol di Detail (akun lain)',
-        (tester) async {
-      await pumpApp(tester, sessionUserId: gregorian);
-      await pushRoute(tester, AppRoutes.barangTambah);
+    testWidgets(
+      'dari form sampai chip Beranda & tombol di Detail (akun lain)',
+      (tester) async {
+        await pumpApp(tester, sessionUserId: gregorian);
+        await pushRoute(tester, AppRoutes.barangTambah);
 
-      Finder field(String key) => find.descendant(
-          of: find.byKey(Key(key)), matching: find.byType(EditableText));
-      Future<void> tapVisible(Finder f) async {
-        await tester.ensureVisible(f);
+        Finder field(String key) => find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(EditableText),
+        );
+        Future<void> tapVisible(Finder f) async {
+          await tester.ensureVisible(f);
+          await tester.pumpAndSettle();
+          await tester.tap(f);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.enterText(field('form-barang-judul'), 'Drone DJI Mini 2');
+        await tapVisible(find.byKey(const Key('form-kategori-kamera')));
+        await tester.enterText(field('form-barang-harga'), '60000');
+        await tester.enterText(
+          field('form-barang-deskripsi'),
+          'Termasuk 3 baterai, remote, dan tas. Kondisi mulus.',
+        );
+        await tester.pump();
+        await tapVisible(find.byKey(const Key('denda-saran')));
+        await tapVisible(find.byKey(const Key('form-bisa-barter')));
+        await tapVisible(find.byKey(const Key('minat-game')));
+        await tapVisible(find.byKey(const Key('form-barang-simpan')));
+        await waitRepo(tester);
+
+        final tersimpan = (appContainer(tester).read(fakeItemStoreProvider).all)
+            .firstWhere((i) => i.judul == 'Drone DJI Mini 2');
+        expect(tersimpan.bisaBarter, isTrue);
+        expect(tersimpan.minatBarter, [Kategori.game]);
+
+        // Tunggu SnackBar hilang supaya tidak menutupi tombol Keluar.
+        await tester.pump(const Duration(seconds: 5));
         await tester.pumpAndSettle();
-        await tester.tap(f);
+
+        // Barang sendiri tidak tampil di Beranda: lihat dari akun lain.
+        await logoutViaProfil(tester);
+        await tester.enterText(
+          field('login-identifier'),
+          'sarah@students.usu.ac.id',
+        );
+        await tester.enterText(field('login-password'), 'hobbyswap2026');
+        await tester.tap(find.byKey(const Key('login-submit')));
+        await waitRepo(tester);
+
+        await tester.scrollUntilVisible(
+          find.text('Drone DJI Mini 2'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.pumpAndSettle();
-      }
+        final kartu = find.ancestor(
+          of: find.text('Drone DJI Mini 2'),
+          matching: find.byType(ItemCard),
+        );
+        expect(
+          find.descendant(
+            of: kartu.first,
+            matching: find.byKey(const Key('chip-barter')),
+          ),
+          findsOneWidget,
+        );
 
-      await tester.enterText(field('form-barang-judul'), 'Drone DJI Mini 2');
-      await tapVisible(find.byKey(const Key('form-kategori-kamera')));
-      await tester.enterText(field('form-barang-harga'), '60000');
-      await tester.enterText(field('form-barang-deskripsi'),
-          'Termasuk 3 baterai, remote, dan tas. Kondisi mulus.');
-      await tester.pump();
-      await tapVisible(find.byKey(const Key('denda-saran')));
-      await tapVisible(find.byKey(const Key('form-bisa-barter')));
-      await tapVisible(find.byKey(const Key('minat-game')));
-      await tapVisible(find.byKey(const Key('form-barang-simpan')));
-      await waitRepo(tester);
-
-      final tersimpan = (appContainer(tester).read(fakeItemStoreProvider).all)
-          .firstWhere((i) => i.judul == 'Drone DJI Mini 2');
-      expect(tersimpan.bisaBarter, isTrue);
-      expect(tersimpan.minatBarter, [Kategori.game]);
-
-      // Barang sendiri tidak tampil di Beranda: lihat dari akun lain.
-      await logoutViaProfil(tester);
-      await tester.enterText(
-          field('login-identifier'), 'sarah@students.usu.ac.id');
-      await tester.enterText(field('login-password'), 'hobbyswap2026');
-      await tester.tap(find.byKey(const Key('login-submit')));
-      await waitRepo(tester);
-
-      await tester.scrollUntilVisible(find.text('Drone DJI Mini 2'), 300,
-          scrollable: find.byType(Scrollable).first);
-      await tester.pumpAndSettle();
-      final kartu = find.ancestor(
-          of: find.text('Drone DJI Mini 2'), matching: find.byType(ItemCard));
-      expect(
-        find.descendant(
-            of: kartu.first, matching: find.byKey(const Key('chip-barter'))),
-        findsOneWidget,
-      );
-
-      await pushRoute(tester, AppRoutes.barangDetail(tersimpan.id));
-      await waitRepo(tester);
-      expect(find.byKey(const Key('detail-tawar-barter')), findsOneWidget);
-    });
+        await pushRoute(tester, AppRoutes.barangDetail(tersimpan.id));
+        await waitRepo(tester);
+        expect(find.byKey(const Key('detail-tawar-barter')), findsOneWidget);
+      },
+    );
   });
 
   group('2. barang dalam barter aktif tidak bisa dihapus', () {
-    final pesan = isA<ItemException>().having((e) => e.message, 'message',
-        'Masih ada sewa atau barter aktif untuk barang ini');
+    final pesan = isA<ItemException>().having(
+      (e) => e.message,
+      'message',
+      'Masih ada sewa atau barter aktif untuk barang ini',
+    );
 
     Future<String> barangBaruDalamBarter() async {
       final baru = await itemRepo.create(inputBarter);
@@ -245,10 +269,14 @@ void main() {
     Future<HandoverChecklist> siap() async {
       await bookingRepo.approve(tawaranMasuk);
       final c = await checklist.get(tawaranMasuk, TahapChecklist.awal);
-      return checklist.save(c.copyWith(daftarKondisi: [
-        for (final (i, k) in c.daftarKondisi.indexed)
-          k.copyWith(dicek: true, foto: i < 2 ? 'foto-$i' : null),
-      ]));
+      return checklist.save(
+        c.copyWith(
+          daftarKondisi: [
+            for (final (i, k) in c.daftarKondisi.indexed)
+              k.copyWith(dicek: true, foto: i < 2 ? 'foto-$i' : null),
+          ],
+        ),
+      );
     }
 
     NotificationItem? notifUbah() => notifikasi.all
@@ -258,26 +286,36 @@ void main() {
     test('terkunci setelah kedua pihak setuju', () async {
       await siap();
       await checklist.approve(tawaranMasuk, TahapChecklist.awal, gregorian);
-      final selesai =
-          await checklist.approve(tawaranMasuk, TahapChecklist.awal, dimas);
+      final selesai = await checklist.approve(
+        tawaranMasuk,
+        TahapChecklist.awal,
+        dimas,
+      );
       expect(selesai.selesai, isTrue);
-      await expectLater(checklist.save(selesai.copyWith(catatan: 'ubah')),
-          throwsA(isA<ChecklistException>()));
+      await expectLater(
+        checklist.save(selesai.copyWith(catatan: 'ubah')),
+        throwsA(isA<ChecklistException>()),
+      );
     });
 
     test('isi diubah: persetujuan batal, pihak itu dapat notifikasi', () async {
       await siap();
-      final setuju =
-          await checklist.approve(tawaranMasuk, TahapChecklist.awal, gregorian);
+      final setuju = await checklist.approve(
+        tawaranMasuk,
+        TahapChecklist.awal,
+        gregorian,
+      );
       expect(setuju.disetujuiPemilik, isTrue);
 
-      final diubah = await checklist.save(setuju.copyWith(
-        daftarKondisi: [
-          setuju.daftarKondisi.first.copyWith(dicek: false),
-          ...setuju.daftarKondisi.skip(1),
-        ],
-        catatan: 'Ada baret halus.',
-      ));
+      final diubah = await checklist.save(
+        setuju.copyWith(
+          daftarKondisi: [
+            setuju.daftarKondisi.first.copyWith(dicek: false),
+            ...setuju.daftarKondisi.skip(1),
+          ],
+          catatan: 'Ada baret halus.',
+        ),
+      );
 
       expect(diubah.disetujuiPemilik, isFalse);
       expect(diubah.disetujuiPemilikPada, isNull);
@@ -290,8 +328,11 @@ void main() {
 
     test('peminjam yang setuju juga batal bila pemilik mengubah', () async {
       await siap();
-      final setuju =
-          await checklist.approve(tawaranMasuk, TahapChecklist.awal, dimas);
+      final setuju = await checklist.approve(
+        tawaranMasuk,
+        TahapChecklist.awal,
+        dimas,
+      );
       expect(setuju.disetujuiPenyewa, isTrue);
       final diubah = await checklist.save(setuju.copyWith(catatan: 'Lecet.'));
       expect(diubah.disetujuiPenyewa, isFalse);
@@ -300,8 +341,11 @@ void main() {
 
     test('simpan tanpa perubahan tidak membatalkan persetujuan', () async {
       await siap();
-      final setuju =
-          await checklist.approve(tawaranMasuk, TahapChecklist.awal, gregorian);
+      final setuju = await checklist.approve(
+        tawaranMasuk,
+        TahapChecklist.awal,
+        gregorian,
+      );
       final sama = await checklist.save(setuju);
       expect(sama.disetujuiPemilik, isTrue);
       expect(notifUbah(), isNull);
@@ -313,7 +357,9 @@ void main() {
       final b = c
           .read(fakeBookingStoreProvider)
           .all
-          .firstWhere((x) => x.status == StatusBooking.berlangsung && !x.barter);
+          .firstWhere(
+            (x) => x.status == StatusBooking.berlangsung && !x.barter,
+          );
       final store = c.read(fakeChecklistStoreProvider);
       final awal = store.get(b.id, TahapChecklist.awal)!;
       expect(awal.selesai, isTrue);
@@ -321,13 +367,18 @@ void main() {
       await pushRoute(tester, AppRoutes.checklist(b.id));
       await waitRepo(tester);
 
-      final kondisi = tester.widget<InkWell>(find.byKey(const Key('kondisi-0')));
+      final kondisi = tester.widget<InkWell>(
+        find.byKey(const Key('kondisi-0')),
+      );
       expect(kondisi.onTap, isNull);
       expect(
         tester
-            .widget<TextField>(find.descendant(
+            .widget<TextField>(
+              find.descendant(
                 of: find.byKey(const Key('checklist-catatan')),
-                matching: find.byType(TextField)))
+                matching: find.byType(TextField),
+              ),
+            )
             .enabled,
         isFalse,
       );
@@ -336,19 +387,27 @@ void main() {
   });
 
   group('4. status lunas terkunci setelah serah terima', () {
-    Booking sewaSiap() => bookings.all.firstWhere((b) =>
-        !b.barter &&
-        b.status == StatusBooking.disetujui &&
-        items.byId(b.itemId)?.ownerId == 'usr-005');
+    Booking sewaSiap() => bookings.all.firstWhere(
+      (b) =>
+          !b.barter &&
+          b.status == StatusBooking.disetujui &&
+          items.byId(b.itemId)?.ownerId == 'usr-005',
+    );
 
     test('sebelum serah terima masih boleh diubah', () async {
       await storage.saveSession(dimas);
       final b = sewaSiap();
-      final lunas = await bookingRepo.catatPembayaran(b.id,
-          metode: MetodeBayar.tunai, diterima: true);
+      final lunas = await bookingRepo.catatPembayaran(
+        b.id,
+        metode: MetodeBayar.tunai,
+        diterima: true,
+      );
       expect(lunas.statusBayar, StatusBayar.lunas);
-      final belum = await bookingRepo.catatPembayaran(b.id,
-          metode: MetodeBayar.tunai, diterima: false);
+      final belum = await bookingRepo.catatPembayaran(
+        b.id,
+        metode: MetodeBayar.tunai,
+        diterima: false,
+      );
       expect(belum.statusBayar, StatusBayar.belum);
       expect(belum.dibayarPada, isNull);
     });
@@ -356,20 +415,30 @@ void main() {
     test('setelah kedua pihak setuju tidak bisa kembali ke belum', () async {
       await storage.saveSession(dimas);
       final b = sewaSiap();
-      await bookingRepo.catatPembayaran(b.id,
-          metode: MetodeBayar.tunai, diterima: true);
+      await bookingRepo.catatPembayaran(
+        b.id,
+        metode: MetodeBayar.tunai,
+        diterima: true,
+      );
       final c = await checklist.get(b.id, TahapChecklist.awal);
-      await checklist.save(c.copyWith(daftarKondisi: [
-        for (final (i, k) in c.daftarKondisi.indexed)
-          k.copyWith(dicek: true, foto: i < 2 ? 'foto-$i' : null),
-      ]));
+      await checklist.save(
+        c.copyWith(
+          daftarKondisi: [
+            for (final (i, k) in c.daftarKondisi.indexed)
+              k.copyWith(dicek: true, foto: i < 2 ? 'foto-$i' : null),
+          ],
+        ),
+      );
       await checklist.approve(b.id, TahapChecklist.awal, dimas);
       await checklist.approve(b.id, TahapChecklist.awal, gregorian);
       expect(bookings.byId(b.id)!.status, StatusBooking.berlangsung);
 
       await expectLater(
-        bookingRepo.catatPembayaran(b.id,
-            metode: MetodeBayar.tunai, diterima: false),
+        bookingRepo.catatPembayaran(
+          b.id,
+          metode: MetodeBayar.tunai,
+          diterima: false,
+        ),
         throwsA(isA<BookingException>()),
       );
       expect(bookings.byId(b.id)!.statusBayar, StatusBayar.lunas);

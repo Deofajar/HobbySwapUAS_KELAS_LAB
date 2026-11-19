@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/data/paged_notifier.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../item/data/item_providers.dart';
 import '../../item/domain/item.dart';
@@ -38,19 +39,23 @@ class HomeFilterController extends Notifier<ItemFilter> {
   void reset() => state = const ItemFilter();
 }
 
-final homeItemsProvider = FutureProvider.autoDispose<List<ItemListing>>(
+final homeItemsProvider = pagedProvider<ItemListing>(
   (ref) {
     ref.watch(authControllerProvider.select((u) => u?.id));
     final f = ref.watch(homeFilterProvider);
-    return ref.watch(itemRepositoryProvider).fetchItems(
-          query: f.query,
-          kategori: f.kategori,
-          sort: f.sort,
-          hargaMaks: f.hargaMaks,
-          hanyaTersedia: f.hanyaTersedia,
-          hanyaBarter: f.hanyaBarter,
+    final repo = ref.watch(itemRepositoryProvider);
+    return (cursor, limit) => Stream.fromFuture(
+          repo.fetchItems(
+            query: f.query,
+            kategori: f.kategori,
+            sort: f.sort,
+            hargaMaks: f.hargaMaks,
+            hanyaTersedia: f.hanyaTersedia,
+            hanyaBarter: f.hanyaBarter,
+            cursor: cursor,
+            limit: limit,
+          ),
         );
   },
-  // Error ditampilkan dengan tombol "Coba lagi", bukan dicoba ulang diam-diam.
-  retry: (_, _) => null,
+  (l) => l.item.id,
 );

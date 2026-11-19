@@ -18,24 +18,14 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/batal_mendadak_label.dart';
-import '../../../data/fake/fake_account_store.dart';
-import '../../../data/fake/fake_booking_store.dart';
-import '../../../data/fake/fake_chat_store.dart';
-import '../../../data/fake/fake_favorite_store.dart';
-import '../../../data/fake/fake_handover_review_store.dart';
-import '../../../data/fake/fake_item_store.dart';
-import '../../../data/fake/fake_laporan_store.dart';
-import '../../../data/fake/fake_notification_store.dart';
-import '../../../data/fake/fake_persistence.dart';
 import '../../activity/data/notification_providers.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../booking/data/booking_providers.dart';
 import '../../chat/data/chat_providers.dart';
-import '../../booking/domain/booking.dart';
 import '../../booking/presentation/sewa_refresh.dart';
-import '../../item/data/fake_item_repository.dart';
-import '../../item/data/item_providers.dart';
+import '../../../core/data/repository_providers.dart';
+import '../../booking/domain/owner_stats.dart';
 import '../../verification/presentation/verification_actions.dart';
 import 'theme_sheet.dart';
 import '../../../core/constants/app_strings.dart';
@@ -81,17 +71,7 @@ class ProfilPage extends ConsumerWidget {
   }
 
   Future<void> _resetDataContoh(BuildContext context, WidgetRef ref) async {
-    await ref.read(fakePersistenceProvider).clear();
-    ref
-      ..invalidate(fakeAccountStoreProvider)
-      ..invalidate(fakeItemStoreProvider)
-      ..invalidate(fakeBookingStoreProvider)
-      ..invalidate(fakeChecklistStoreProvider)
-      ..invalidate(fakeReviewStoreProvider)
-      ..invalidate(fakeNotificationStoreProvider)
-      ..invalidate(fakeChatStoreProvider)
-      ..invalidate(fakeLaporanStoreProvider)
-      ..invalidate(fakeFavoriteStoreProvider);
+    await ref.read(alatDemoRepositoryProvider)?.resetDataContoh();
     await ref.read(authControllerProvider.notifier).restoreSession();
     ref
       ..refreshSewa()
@@ -103,26 +83,17 @@ class ProfilPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authControllerProvider);
     final settings = ref.watch(settingsControllerProvider);
-    final sewaAsync = ref.watch(myBookingsProvider);
-    final disewakanAsync = ref.watch(ownerBookingsProvider);
-    final sewa = sewaAsync.value ?? const <BookingDetail>[];
-    final disewakan = disewakanAsync.value ?? const <BookingDetail>[];
-    final statsMuat = !sewaAsync.hasValue || !disewakanAsync.hasValue;
-    final statsGagal = statsMuat && (sewaAsync.hasError || disewakanAsync.hasError);
+    final ringkasanAsync = ref.watch(ringkasanSewaProvider);
+    final ringkasan = ringkasanAsync.value ?? const RingkasanSewa();
+    final statsMuat = !ringkasanAsync.hasValue;
+    final statsGagal = statsMuat && ringkasanAsync.hasError;
     final colors = AppColors.of(context);
     final scheme = Theme.of(context).colorScheme;
     if (user == null) return const Scaffold();
 
-    bool selesai(BookingDetail d) => d.booking.status == StatusBooking.selesai;
-    final jumlahMenyewa = sewa
-        .where((d) => selesai(d) && !d.booking.barter && d.penyewa.id == user.id)
-        .length;
-    final jumlahMenyewakan =
-        disewakan.where((d) => selesai(d) && !d.booking.barter).length;
-    final jumlahBarter = {
-      for (final d in [...sewa, ...disewakan])
-        if (selesai(d) && d.booking.barter) d.booking.id,
-    }.length;
+    final jumlahMenyewa = ringkasan.jumlahMenyewa;
+    final jumlahMenyewakan = ringkasan.jumlahMenyewakan;
+    final jumlahBarter = ringkasan.jumlahBarter;
 
     final (String statusLabel, Color statusColor, String statusRoute) =
         switch (user.statusVerifikasi) {
@@ -139,7 +110,7 @@ class ProfilPage extends ConsumerWidget {
       StatusVerifikasi.belum => (AppTeks.akunBelum, scheme.error, AppRoutes.verifikasi),
     };
 
-    final itemRepo = ref.watch(itemRepositoryProvider);
+    final alatDemo = ref.watch(alatDemoRepositoryProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -166,7 +137,8 @@ class ProfilPage extends ConsumerWidget {
                 message: 'Riwayat sewamu belum termuat.',
                 onRetry: () => ref
                   ..invalidate(myBookingsProvider)
-                  ..invalidate(ownerBookingsProvider),
+                  ..invalidate(ownerBookingsProvider)
+                  ..invalidate(ringkasanSewaProvider),
               ),
             ],
             const AppMenuLabel('Akun'),
@@ -287,11 +259,12 @@ class ProfilPage extends ConsumerWidget {
                     }
                   },
                 ),
-                AppMenuRow(
-                  icon: Icons.restart_alt_rounded,
-                  label: 'Reset data contoh',
-                  onTap: () => _resetDataContoh(context, ref),
-                ),
+                if (alatDemo != null)
+                  AppMenuRow(
+                    icon: Icons.restart_alt_rounded,
+                    label: 'Reset data contoh',
+                    onTap: () => _resetDataContoh(context, ref),
+                  ),
                 if (user.statusVerifikasi != StatusVerifikasi.terverifikasi)
                   AppMenuRow(
                     key: const Key('debug-setujui-ktm'),
@@ -312,12 +285,12 @@ class ProfilPage extends ConsumerWidget {
                   onTap: () =>
                       ref.read(chatAutoBalasAktifProvider.notifier).toggle(),
                 ),
-                if (itemRepo is FakeItemRepository)
+                if (alatDemo != null)
                   AppMenuRow(
                     icon: Icons.wifi_off_rounded,
                     label: 'Gagalkan muat berikutnya',
                     onTap: () {
-                      itemRepo.debugFailNext = true;
+                      alatDemo.gagalkanMuatBerikutnya();
                       _snack(context, 'Muat barang berikutnya akan gagal.');
                     },
                   ),
@@ -361,7 +334,7 @@ class _Header extends StatelessWidget {
 
     return Row(
       children: [
-        AppAvatar(user: user, size: AppSizes.avatarProfile),
+        AppAvatar(user: user.toPublic(), size: AppSizes.avatarProfile),
         const SizedBox(width: AppSpacing.lg),
         Expanded(
           child: Column(

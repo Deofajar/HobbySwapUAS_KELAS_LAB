@@ -70,6 +70,7 @@ Keputusan M10 yang berlaku di aplikasi (dan di draf Syarat Layanan):
 - **Pembatalan setelah disetujui.** Penyewa (Sewaan Saya) atau pemilik (Barang Saya) boleh membatalkan dengan alasan wajib. Sampai H-1 sebelum tanggal ambil: bebas. Hari H: tetap boleh, tetapi tercatat sebagai pembatalan mendadak di profil yang membatalkan dan terlihat oleh pengguna lain. Sewa yang sudah berlangsung tidak bisa dibatalkan. Pihak lain mendapat notifikasi dan pesan sistem, dan tanggalnya terbuka lagi.
 - **Laporan kerusakan & sengketa.** Kalau ada item checklist pengembalian yang tidak dicentang, pihak mana pun bisa membuat laporan kerusakan dengan foto sebelum/sesudah dan usulan penyelesaian (perbaikan ditanggung penyewa, ganti rugi + nominal, atau diskusi). Pihak terlapor menerima usulan atau mengajukan banding; banding diteruskan ke tim HobbySwap. Laporan perilaku pengguna (dari chat/profil) langsung ditinjau tim.
 - **Barter (M11): tukar pinjam sementara.** Dua mahasiswa saling meminjamkan barang untuk tanggal yang sama, lalu keduanya mengembalikan. Tanpa uang: totalHarga 0 dan tidak ada pembayaran COD. Pemilik menandai barang "Terima tawaran barter" dan kategori yang dicari. Pengaju memilih barang aktif miliknya dan tanggal yang kosong di kedua barang. Pemilik bisa menerima, menolak, atau meminta barang lain (pengaju lalu menyetujui atau membatalkan). Barter yang disetujui mengunci tanggal di kedua barang. Checklist diisi per barang oleh kedua pihak: berlangsung setelah checklist awal kedua barang beres, selesai setelah checklist akhir keduanya. Denda telat berlaku untuk masing-masing barang, pembatalan dan laporan kerusakan mengikuti aturan yang sama, dan keduanya saling memberi rating.
+- **Perubahan setelah persetujuan.** Checklist terkunci setelah kedua pihak setuju. Bila baru satu pihak setuju lalu isinya berubah, persetujuan pihak itu batal dan dia mendapat notifikasi. Status Lunas tidak bisa kembali ke Belum setelah serah terima awal beres. Barang dalam sewa atau barter aktif tidak bisa dihapus.
 - **Data demo tersimpan.** Semua repository palsu menyimpan datanya di perangkat (shared_preferences + JSON), jadi tidak kembali ke awal saat app dibuka ulang. Profil → Alat pengembang → Reset data contoh mengembalikannya.
 
 ## 5. Navigasi
@@ -121,7 +122,7 @@ Dibuat sebagai model Dart (freezed) sejak awal, dipakai oleh data contoh maupun 
 | State management | Riverpod |
 | Routing | go_router |
 | Model | freezed + json_serializable |
-| Data (MVP) | Repository palsu di memori dengan data contoh |
+| Data (MVP) | Repository palsu dengan data contoh; dipilih di `lib/core/data/repository_providers.dart` lewat `useFakeData` (default `true`) |
 | Backend (nanti) | Java Spring Boot REST API, MySQL/PostgreSQL, JWT |
 | Penyimpanan lokal | shared_preferences (tema, onboarding), flutter_secure_storage (token, nanti) |
 | Lint | flutter_lints atau very_good_analysis |
@@ -170,7 +171,7 @@ Aturan: satu fitur = folder dengan lapisan `data`/`domain`/`presentation`; widge
 | ✅ | M7 Profil, Pengaturan, Aktivitas | Profil, edit, tema, notifikasi, aktivitas | Personalisasi lengkap |
 | ✅ | M8 Polesan | Animasi, haptic, aksesibilitas, empty/error state, uji | Siap demo/presentasi |
 | ✅ | M9 Pesan | Kotak masuk, ruang obrolan, usulan COD, pesan sistem sewa, titik masuk dari Beranda/Detail/Sewaan/Pengajuan/Checklist | Penyewa & pemilik bisa berkoordinasi |
-| ✅ | M10 Aturan transaksi & placeholder | COD, denda, pembatalan, laporan & sengketa, lupa password, masuk dengan Google (simulasi), Syarat & Privasi, hapus akun, favorit, data demo tersimpan | Tidak ada jalan buntu di UI |
+| ✅ | M10 Aturan transaksi & placeholder | COD, denda, pembatalan, laporan & sengketa, lupa password, tombol masuk dengan Google ("Segera hadir", di luar MVP backend), Syarat & Privasi, hapus akun, favorit, data demo tersimpan | Tidak ada jalan buntu di UI |
 | ✅ | M11 Barter | Tukar pinjam sementara: tawarkan barter 3 langkah, counter "minta barang lain", checklist per barang, rating dua arah | Alternatif selain sewa |
 | ⬜ | M12 Integrasi backend (terakhir) | Ganti FakeRepository dengan API Spring Boot, JWT, upload nyata, chat real-time | Tersambung backend |
 

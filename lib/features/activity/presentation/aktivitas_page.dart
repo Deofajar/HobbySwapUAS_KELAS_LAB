@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -162,47 +163,50 @@ class _AktivitasPageState extends ConsumerState<AktivitasPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref
-              .refresh(notificationsProvider.future)
-              .then<void>((_) {}, onError: (Object _) {}),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHome,
-              AppSpacing.md,
-              AppSpacing.pageHome,
-              AppSpacing.xxl,
-            ),
-            itemCount: 1 + (body == null ? baris.length : 1),
-            itemBuilder: (context, i) => switch (i) {
-              0 => Row(
-                children: [
-                  AppBackButton(onPressed: _back),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Aktivitas',
-                        style: theme.textTheme.headlineMedium,
-                      ),
-                    ),
-                  ),
-                  if (unread > 0)
-                    Flexible(
-                      child: TextButton(
-                        key: const Key('tandai-semua'),
-                        onPressed: _tandaiSemua,
-                        child: const Text(
-                          'Tandai semua dibaca',
-                          textAlign: TextAlign.end,
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(notificationsProvider.notifier),
+          child: RefreshIndicator(
+            onRefresh: () => ref
+                .refresh(notificationsProvider.future)
+                .then<void>((_) {}, onError: (Object _) {}),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageHome,
+                AppSpacing.md,
+                AppSpacing.pageHome,
+                AppSpacing.xxl,
+              ),
+              itemCount: 1 + (body == null ? baris.length : 1),
+              itemBuilder: (context, i) => switch (i) {
+                0 => Row(
+                  children: [
+                    AppBackButton(onPressed: _back),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          'Aktivitas',
+                          style: theme.textTheme.headlineMedium,
                         ),
                       ),
                     ),
-                ],
-              ),
-              _ => body ?? barisKe(baris[i - 1]),
-            },
+                    if (unread > 0)
+                      Flexible(
+                        child: TextButton(
+                          key: const Key('tandai-semua'),
+                          onPressed: _tandaiSemua,
+                          child: const Text(
+                            'Tandai semua dibaca',
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                _ => body ?? barisKe(baris[i - 1]),
+              },
+            ),
           ),
         ),
       ),

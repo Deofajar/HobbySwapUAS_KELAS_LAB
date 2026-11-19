@@ -1,6 +1,22 @@
 # Audit kesiapan integrasi backend
 
-Audit commit `31a815f` (branch `main`) sebagai persiapan M12. Tidak ada kode aplikasi yang diubah.
+Audit commit `31a815f` (branch `main`) sebagai persiapan M12.
+
+> **Pembaruan:** empat bug, sepuluh pelanggaran arsitektur, dan kontrak Dart di dokumen ini sudah ditangani. Temuan di bawah dibiarkan sebagai catatan audit; tabel "Status setelah perbaikan" menunjukkan keadaan terbaru.
+
+## Status setelah perbaikan
+
+| Hal | Status |
+|---|---|
+| Bug 1–4 | Diperbaiki, dengan tes permanen di `test/features/audit/bug_audit_test.dart` |
+| Pelanggaran arsitektur | 0. `AlatDemoRepository` menggantikan impor kelas palsu, `AiRepository` membungkus 3 fitur AI, 6 DTO punya `fromJson`/`toJson`, dan implementasi dipilih di `lib/core/data/repository_providers.dart` (`useFakeData`) |
+| Paging | Semua method daftar menerima `cursor` dan `limit`, mengembalikan `Page<T>`, dan layarnya memuat halaman berikutnya saat digulir |
+| `PublicUser` | Dipakai untuk semua tampilan orang lain |
+| Reset password | `requestPasswordReset(email)` dan `resetPassword(token, passwordBaru)` |
+| Login Google | Keluar dari cakupan MVP; tombol menampilkan "Segera hadir" |
+| Rahasia di kode | Tidak ditemukan; API key Groq tetap lewat `--dart-define` |
+| Masih terbuka | Upload foto sungguhan, JWT di `flutter_secure_storage`, status KTM ditolak, peninjau admin, `Api*Repository`, realtime |
+| Daftar yang belum lengkap setelah paging | Filter sisi klien (segmen Sewaan, cari Pesan, pengajuan per barang di Barang Saya) hanya melihat item yang sudah dimuat. Di M12 sebaiknya jadi filter server |
 
 **Dasar audit:** pembacaan kode, rute, dan seluruh tes otomatis. Empat bug di bawah dicoba lewat tes sementara di luar repo. Layar tidak dicoba manual satu per satu di HP.
 
@@ -12,8 +28,8 @@ Dokumen terkait: [`api-contract.md`](api-contract.md), [`erd.md`](erd.md), [`atu
 |---|---|
 | Milestone M0–M11 | 11 selesai untuk demo, **M11 ada bug**; banyak fitur masih simulasi sesuai tahap UI-first |
 | Pelanggaran arsitektur | 10 (1 file impor kelas palsu, 3 AI melewati repository, 6 DTO tanpa JSON) |
-| Kontrak repository | 11 kontrak, 69 anggota, semuanya sudah dipetakan |
-| Endpoint usulan | 75 (P0: 35, P1: 30, P2: 10) |
+| Kontrak repository | Saat audit: 11 kontrak, 69 anggota. Setelah revisi: 11 kontrak data, 68 anggota, plus `AiRepository`; semuanya dipetakan |
+| Endpoint usulan | 75 (P0: 36, P1: 30, P2: 9) setelah revisi |
 | Tabel usulan | 23 |
 
 ## 1. Status frontend
@@ -120,7 +136,7 @@ README §6 juga sudah tidak sinkron: entitas `Category` tidak punya model, dan d
 
 Detail tiap endpoint ada di `api-contract.md`.
 
-### P0: inti (35 endpoint)
+### P0: inti (36 endpoint)
 
 Satu siklus sewa utuh, dari daftar sampai ulasan. Tanpa ini aplikasi belum bisa dipakai.
 
@@ -130,7 +146,7 @@ Satu siklus sewa utuh, dari daftar sampai ulasan. Tanpa ini aplikasi belum bisa 
 | Verifikasi KTM + peninjau admin | 5 |
 | Upload foto | 1 |
 | Barang | 7 |
-| Sewa, termasuk pembayaran, denda, dan pembatalan | 11 |
+| Sewa, termasuk pembayaran, denda, pembatalan, dan ringkasan | 12 |
 | Checklist | 3 |
 | Ulasan | 3 |
 
@@ -149,12 +165,11 @@ Fitur yang sudah terlihat di aplikasi. Boleh memakai polling dulu.
 | Favorit | 4 |
 | Ubah profil | 1 |
 
-### P2: bisa menyusul (10 endpoint)
+### P2: bisa menyusul (9 endpoint)
 
 | Kelompok | Jumlah | Catatan |
 |---|---|---|
 | Lupa password | 2 | Butuh layanan email |
-| Login Google | 1 | Butuh konfigurasi OAuth |
 | Hapus akun | 1 | Butuh keputusan aturan data |
 | Admin laporan | 2 | |
 | Laporan bantuan | 1 | |

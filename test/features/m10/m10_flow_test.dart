@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hobby_swab/core/router/app_router.dart';
 import 'package:hobby_swab/core/widgets/app_button.dart';
+import 'package:hobby_swab/data/fake/fake_account_store.dart';
 import 'package:hobby_swab/data/fake/fake_booking_store.dart';
 import 'package:hobby_swab/features/booking/data/booking_providers.dart';
 
@@ -42,7 +43,9 @@ void main() {
   testWidgets('Indikator kekuatan password: Lemah, Sedang, Kuat',
       (tester) async {
     await pumpApp(tester);
-    await goRoute(tester, AppRoutes.resetPasswordUntuk(email));
+    final token =
+        appContainer(tester).read(fakeAccountStoreProvider).buatTokenReset(gregorian);
+    await goRoute(tester, AppRoutes.resetPasswordUntuk(email, token: token));
     String label() =>
         tester.widget<Text>(find.byKey(const Key('kekuatan-label'))).data!;
     final field = find.byKey(const Key('reset-baru'));

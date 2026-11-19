@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import 'review.dart';
 
 /// Kontrak ulasan. Penulis = user yang sedang masuk.
@@ -12,8 +13,16 @@ abstract interface class ReviewRepository {
   });
 
   /// Ulasan yang diterima [userId], terbaru dulu.
-  Future<List<ReviewDetail>> reviewsFor(String userId);
+  Future<Page<ReviewDetail>> reviewsFor(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// Ulasan yang ditulis [userId] (untuk tahu sewa mana yang sudah dinilai).
-  Future<List<Review>> reviewsBy(String userId);
+  Future<Page<Review>> reviewsBy(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 }

@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../data/fake/fake_account_store.dart';
 import '../../../data/fake/fake_booking_store.dart';
@@ -37,8 +38,8 @@ class FakeLaporanRepository implements LaporanRepository {
   }
 
   LaporanView? _view(Laporan l, String userId) {
-    final pelapor = _accounts.byId(l.pelaporId)?.user;
-    final terlapor = _accounts.byId(l.terlaporId)?.user;
+    final pelapor = _accounts.publik(l.pelaporId);
+    final terlapor = _accounts.publik(l.terlaporId);
     if (pelapor == null || terlapor == null) return null;
     final booking = l.bookingId == null ? null : _bookings.byId(l.bookingId!);
     return LaporanView(
@@ -61,11 +62,21 @@ class FakeLaporanRepository implements LaporanRepository {
   }
 
   @override
-  Stream<List<LaporanView>> laporanku(String userId) => _live(() => [
-        for (final l in _store.all)
-          if (_terlihat(l, userId)) _view(l, userId),
-      ].nonNulls.toList()
-        ..sort((a, b) => b.laporan.dibuatPada.compareTo(a.laporan.dibuatPada)));
+  Stream<Page<LaporanView>> laporanku(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) =>
+      _live(() => halamanDari(
+            [
+              for (final l in _store.all)
+                if (_terlihat(l, userId)) _view(l, userId),
+            ].nonNulls.toList()
+              ..sort((a, b) =>
+                  b.laporan.dibuatPada.compareTo(a.laporan.dibuatPada)),
+            cursor,
+            limit,
+          ));
 
   @override
   Stream<LaporanView?> watch(String id, String userId) => _live(() {

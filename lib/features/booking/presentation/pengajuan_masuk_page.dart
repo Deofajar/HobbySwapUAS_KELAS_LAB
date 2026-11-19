@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/data/page.dart' show semuaHalaman;
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -214,21 +216,24 @@ class _PengajuanMasukPageState extends ConsumerState<PengajuanMasukPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () => ref
-              .refresh(ownerBookingsProvider.future)
-              .then<void>((_) {}, onError: (Object _) {}),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHome,
-              AppSpacing.md,
-              AppSpacing.pageHome,
-              AppSpacing.xxl,
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(ownerBookingsProvider.notifier),
+          child: RefreshIndicator(
+            onRefresh: () => ref
+                .refresh(ownerBookingsProvider.future)
+                .then<void>((_) {}, onError: (Object _) {}),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageHome,
+                AppSpacing.md,
+                AppSpacing.pageHome,
+                AppSpacing.xxl,
+              ),
+              itemCount: kepala.length + (body == null ? shown.length : 1),
+              itemBuilder: (context, i) => i < kepala.length
+                  ? kepala[i]
+                  : body ?? kartu(shown[i - kepala.length]),
             ),
-            itemCount: kepala.length + (body == null ? shown.length : 1),
-            itemBuilder: (context, i) => i < kepala.length
-                ? kepala[i]
-                : body ?? kartu(shown[i - kepala.length]),
           ),
         ),
       ),
@@ -764,9 +769,11 @@ class _MintaLainSheet extends ConsumerStatefulWidget {
 }
 
 class _MintaLainSheetState extends ConsumerState<_MintaLainSheet> {
-  late final Future<List<ItemListing>> _barang = ref
-      .read(itemRepositoryProvider)
-      .itemsByOwner(widget.detail.penyewa.id);
+  late final Future<List<ItemListing>> _barang = semuaHalaman(
+    (cursor) => ref
+        .read(itemRepositoryProvider)
+        .itemsByOwner(widget.detail.penyewa.id, cursor: cursor),
+  );
   bool _busy = false;
   String? _error;
 

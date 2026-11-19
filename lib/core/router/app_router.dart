@@ -73,8 +73,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       _page(
         AppRoutes.resetPassword,
-        (_, state) =>
-            ResetPasswordPage(email: state.uri.queryParameters['email'] ?? ''),
+        (_, state) => ResetPasswordPage(
+          email: state.uri.queryParameters['email'] ?? '',
+          token: state.uri.queryParameters['token'] ?? '',
+        ),
       ),
       _page(AppRoutes.syarat, (_, _) => DokumenPage(dokumen: syaratLayanan)),
       _page(

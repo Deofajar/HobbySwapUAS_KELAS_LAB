@@ -1,26 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/fake/fake_notification_store.dart';
+import '../../../core/data/paged_notifier.dart';
+import '../../../core/data/repository_providers.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/notification_item.dart';
-import '../domain/notification_repository.dart';
-import 'fake_notification_repository.dart';
 
-final notificationRepositoryProvider = Provider<NotificationRepository>(
-  (ref) => FakeNotificationRepository(
-    store: ref.watch(fakeNotificationStoreProvider),
-  ),
-);
+export '../../../core/data/repository_providers.dart'
+    show notificationRepositoryProvider;
 
 /// Notifikasi user yang sedang masuk (terbaru dulu).
-final notificationsProvider =
-    FutureProvider.autoDispose<List<NotificationItem>>(
+final notificationsProvider = pagedProvider<NotificationItem>(
   (ref) {
     final userId = ref.watch(authControllerProvider.select((u) => u?.id));
-    if (userId == null) return const [];
-    return ref.watch(notificationRepositoryProvider).list(userId);
+    final repo = ref.watch(notificationRepositoryProvider);
+    if (userId == null) return halamanKosong;
+    return (cursor, limit) =>
+        Stream.fromFuture(repo.list(userId, cursor: cursor, limit: limit));
   },
-  retry: (_, _) => null,
+  (n) => n.id,
 );
 
 /// Jumlah notifikasi belum dibaca (titik/angka di lonceng Beranda).

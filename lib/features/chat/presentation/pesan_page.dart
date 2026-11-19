@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -152,30 +153,33 @@ class _PesanPageState extends ConsumerState<PesanPage> {
 
     return Scaffold(
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async => ref.invalidate(chatThreadsProvider),
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.pageHome,
-              AppSpacing.md,
-              AppSpacing.pageHome,
-              AppSpacing.xxl,
-            ),
-            itemCount: kepala.length + (body == null ? list.length : 1),
-            itemBuilder: (context, i) {
-              if (i < kepala.length) return kepala[i];
-              if (body != null) return body;
-              final v = list[i - kepala.length];
-              return _SwipeBisu(
-                view: v,
-                onSwipe: () => _toggleBisu(v),
-                child: _ThreadRow(
+        child: AppDaftarBerhalaman(
+          notifier: ref.watch(chatThreadsProvider.notifier),
+          child: RefreshIndicator(
+            onRefresh: () async => ref.invalidate(chatThreadsProvider),
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.pageHome,
+                AppSpacing.md,
+                AppSpacing.pageHome,
+                AppSpacing.xxl,
+              ),
+              itemCount: kepala.length + (body == null ? list.length : 1),
+              itemBuilder: (context, i) {
+                if (i < kepala.length) return kepala[i];
+                if (body != null) return body;
+                final v = list[i - kepala.length];
+                return _SwipeBisu(
                   view: v,
-                  today: today,
-                  onTap: () => context.push(AppRoutes.pesanThread(v.id)),
-                ),
-              );
-            },
+                  onSwipe: () => _toggleBisu(v),
+                  child: _ThreadRow(
+                    view: v,
+                    today: today,
+                    onTap: () => context.push(AppRoutes.pesanThread(v.id)),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),

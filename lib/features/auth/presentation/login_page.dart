@@ -7,12 +7,10 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/validators.dart';
-import '../../../core/widgets/app_bottom_sheet.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/hs_logo_mark.dart';
-import '../data/auth_providers.dart';
 import '../domain/auth_repository.dart';
 import 'auth_controller.dart';
 import '../../../core/constants/app_strings.dart';
@@ -44,43 +42,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     super.dispose();
   }
 
-  /// Pemilih akun Google kampus (simulasi, belum OAuth sungguhan).
-  Future<void> _masukGoogle() async {
-    final akun = await ref.read(authRepositoryProvider).akunGoogle();
-    if (!mounted) return;
-    final email = await showAppBottomSheet<String>(
-      context,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const AppSheetTitle('Pilih akun Google kampus'),
-          for (final u in akun)
-            AppSheetAction(
-              key: Key('google-${u.id}'),
-              icon: Icons.account_circle_outlined,
-              label: u.email,
-              onTap: () => Navigator.pop(sheet, u.email),
-            ),
-        ],
-      ),
-    );
-    if (email == null || !mounted) return;
-    setState(() {
-      _submitting = true;
-      _errorMessage = null;
-    });
-    try {
-      final user = await ref
-          .read(authControllerProvider.notifier)
-          .loginDenganGoogle(email);
-      if (mounted) context.go(postAuthDestination(user.statusVerifikasi));
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _errorMessage = e.message);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
+  /// Login Google di luar cakupan backend MVP.
+  void _masukGoogle() => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(const SnackBar(content: Text(AppTeks.segeraHadir)));
 
   Future<void> _submit() async {
     if (_submitting) return;

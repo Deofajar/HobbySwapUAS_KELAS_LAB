@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../core/widgets/app_daftar_berhalaman.dart';
 import '../../../core/guards/require_verified.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -87,7 +88,9 @@ class _TawarBarterPageState extends ConsumerState<TawarBarterPage> {
       _error = null;
     });
     try {
-      final b = await ref.read(bookingRepositoryProvider).createBarter(
+      final b = await ref
+          .read(bookingRepositoryProvider)
+          .createBarter(
             itemId: widget.itemId,
             itemTawaranId: pilih.item.id,
             mulai: _tanggal.start!,
@@ -127,74 +130,82 @@ class _TawarBarterPageState extends ConsumerState<TawarBarterPage> {
     final t = target.value;
     final mine = milikku.value;
     if (target.hasValue && t == null) {
-      return _layar(const AppEmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: 'Barang ini sudah tidak tersedia',
-      ));
+      return _layar(
+        const AppEmptyState(
+          icon: Icons.inventory_2_outlined,
+          title: 'Barang ini sudah tidak tersedia',
+        ),
+      );
     }
     if (t == null || mine == null) {
-      return _layar(const Skeletonizer(
-        child: Column(children: [
-          ListTile(title: Text('Memuat barangmu')),
-          ListTile(title: Text('Memuat barangmu')),
-        ]),
-      ));
+      return _layar(
+        const Skeletonizer(
+          child: Column(
+            children: [
+              ListTile(title: Text('Memuat barangmu')),
+              ListTile(title: Text('Memuat barangmu')),
+            ],
+          ),
+        ),
+      );
     }
 
     final (String judul, Widget isi, Widget? tombol) = switch (_langkah) {
       1 => (
-          'Pilih barangmu',
-          _LangkahPilih(
-            target: t.item,
-            pilihan: urutkanTawaran(mine, t.item),
-            dipilih: _pilih?.item.id,
-            onPilih: (l) => setState(() {
-              _pilih = l;
-              _tanggal = DateSelection.empty;
-            }),
-          ),
-          mine.any((l) => l.item.aktif)
-              ? AppButton(
-                  key: const Key('barter-lanjut'),
-                  label: 'Lanjut',
-                  onPressed:
-                      _pilih == null ? null : () => setState(() => _langkah = 2),
-                )
+        'Pilih barangmu',
+        _LangkahPilih(
+          target: t.item,
+          pilihan: urutkanTawaran(mine, t.item),
+          dipilih: _pilih?.item.id,
+          onPilih: (l) => setState(() {
+            _pilih = l;
+            _tanggal = DateSelection.empty;
+          }),
+        ),
+        mine.any((l) => l.item.aktif)
+            ? AppButton(
+                key: const Key('barter-lanjut'),
+                label: 'Lanjut',
+                onPressed: _pilih == null
+                    ? null
+                    : () => setState(() => _langkah = 2),
+              )
+            : null,
+      ),
+      2 => (
+        'Pilih tanggal',
+        _LangkahTanggal(
+          itemId: t.item.id,
+          tawaranId: _pilih!.item.id,
+          selection: _tanggal,
+          onChanged: (s) => setState(() => _tanggal = s),
+        ),
+        AppButton(
+          key: const Key('barter-lanjut'),
+          label: 'Lanjut',
+          onPressed: _tanggal.isComplete
+              ? () => setState(() => _langkah = 3)
               : null,
         ),
-      2 => (
-          'Pilih tanggal',
-          _LangkahTanggal(
-            itemId: t.item.id,
-            tawaranId: _pilih!.item.id,
-            selection: _tanggal,
-            onChanged: (s) => setState(() => _tanggal = s),
-          ),
-          AppButton(
-            key: const Key('barter-lanjut'),
-            label: 'Lanjut',
-            onPressed:
-                _tanggal.isComplete ? () => setState(() => _langkah = 3) : null,
-          ),
-        ),
+      ),
       _ => (
-          'Tinjau tawaran',
-          _LangkahTinjau(
-            target: t.item,
-            milikku: _pilih!.item,
-            tanggal: _tanggal,
-            pesan: _pesan,
-            komit: _komit,
-            enabled: !_busy,
-            onKomit: (v) => setState(() => _komit = v),
-          ),
-          AppButton(
-            key: const Key('barter-kirim'),
-            label: 'Kirim tawaran',
-            isLoading: _busy,
-            onPressed: _komit ? _kirim : null,
-          ),
+        'Tinjau tawaran',
+        _LangkahTinjau(
+          target: t.item,
+          milikku: _pilih!.item,
+          tanggal: _tanggal,
+          pesan: _pesan,
+          komit: _komit,
+          enabled: !_busy,
+          onKomit: (v) => setState(() => _komit = v),
         ),
+        AppButton(
+          key: const Key('barter-kirim'),
+          label: 'Kirim tawaran',
+          isLoading: _busy,
+          onPressed: _komit ? _kirim : null,
+        ),
+      ),
     };
 
     return Scaffold(
@@ -202,37 +213,50 @@ class _TawarBarterPageState extends ConsumerState<TawarBarterPage> {
         child: Column(
           children: [
             Expanded(
-              child: ListView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-                    AppSpacing.md, AppSpacing.pageHome, AppSpacing.xl),
-                children: [
-                  AppStepHeader(
-                    current: _langkah,
-                    total: 3,
-                    onBack: _busy ? null : _back,
+              child: AppDaftarBerhalaman(
+                notifier: ref.watch(myItemsProvider.notifier),
+                child: ListView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHome,
+                    AppSpacing.md,
+                    AppSpacing.pageHome,
+                    AppSpacing.xl,
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Semantics(
-                    header: true,
-                    child: Text(judul, style: theme.textTheme.headlineMedium),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Tawarkan barter untuk ${t.item.judul}. Barter = saling '
-                    'pinjam untuk tanggal yang sama, lalu sama-sama '
-                    'dikembalikan.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  isi,
-                ],
+                  children: [
+                    AppStepHeader(
+                      current: _langkah,
+                      total: 3,
+                      onBack: _busy ? null : _back,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Semantics(
+                      header: true,
+                      child: Text(judul, style: theme.textTheme.headlineMedium),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Tawarkan barter untuk ${t.item.judul}. Barter = saling '
+                      'pinjam untuk tanggal yang sama, lalu sama-sama '
+                      'dikembalikan.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    isi,
+                  ],
+                ),
               ),
             ),
             if (tombol != null)
-              AppStickyBottom(children: [AppErrorSlot(message: _error), tombol]),
+              AppStickyBottom(
+                children: [
+                  AppErrorSlot(message: _error),
+                  tombol,
+                ],
+              ),
           ],
         ),
       ),
@@ -240,17 +264,17 @@ class _TawarBarterPageState extends ConsumerState<TawarBarterPage> {
   }
 
   Widget _layar(Widget isi) => Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.pageHome),
-            children: [
-              AppStepHeader(current: _langkah, total: 3, onBack: _back),
-              const SizedBox(height: AppSpacing.xxxl),
-              isi,
-            ],
-          ),
-        ),
-      );
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.pageHome),
+        children: [
+          AppStepHeader(current: _langkah, total: 3, onBack: _back),
+          const SizedBox(height: AppSpacing.xxxl),
+          isi,
+        ],
+      ),
+    ),
+  );
 }
 
 class _LangkahPilih extends ConsumerWidget {
@@ -283,16 +307,17 @@ class _LangkahPilih extends ConsumerWidget {
     }
     final baris = (pilihan.length / 2).ceil();
     final saran = ref.watch(saranBarterProvider(target.id)).value;
-    final barangSaran =
-        pilihan.where((l) => l.item.id == saran?.itemId).firstOrNull;
+    final barangSaran = pilihan
+        .where((l) => l.item.id == saran?.itemId)
+        .firstOrNull;
     return Column(
       children: [
         if (saran != null && barangSaran != null) ...[
           AppInfoNote(
             key: const Key('saran-barter-ai'),
             icon: Icons.auto_awesome_rounded,
-            message:
-                'Saran AI: ${barangSaran.item.judul}. ${saran.alasan}'.trim(),
+            message: 'Saran AI: ${barangSaran.item.judul}. ${saran.alasan}'
+                .trim(),
             actionLabel: dipilih == saran.itemId ? null : 'Pilih ini',
             onAction: () => onPilih(barangSaran),
           ),
@@ -310,8 +335,9 @@ class _LangkahPilih extends ConsumerWidget {
                     child: i < pilihan.length
                         ? _KartuPilih(
                             listing: pilihan[i],
-                            dicari: target.minatBarter
-                                .contains(pilihan[i].item.kategori),
+                            dicari: target.minatBarter.contains(
+                              pilihan[i].item.kategori,
+                            ),
                             dipilih: pilihan[i].item.id == dipilih,
                             onTap: () => onPilih(pilihan[i]),
                           )
@@ -375,8 +401,11 @@ class _KartuPilih extends StatelessWidget {
                       ItemThumb(kategori: item.kategori),
                       const Spacer(),
                       if (dipilih)
-                        Icon(Icons.check_circle_rounded,
-                            color: scheme.primary, size: AppSizes.iconMd),
+                        Icon(
+                          Icons.check_circle_rounded,
+                          color: scheme.primary,
+                          size: AppSizes.iconMd,
+                        ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -384,21 +413,24 @@ class _KartuPilih extends StatelessWidget {
                     item.judul,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   Text(
                     '${formatRupiah(item.hargaPerHari)}/hari',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: scheme.onSurfaceVariant),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   if (dicari) ...[
                     const SizedBox(height: AppSpacing.sm),
                     Container(
                       key: Key('dicari-${item.id}'),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: AppSpacing.xs / 2),
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs / 2,
+                      ),
                       decoration: BoxDecoration(
                         color: colors.accentSoft,
                         borderRadius: AppRadius.pillAll,
@@ -406,8 +438,9 @@ class _KartuPilih extends StatelessWidget {
                       child: Text(
                         'Dicari pemilik',
                         style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.accentText,
-                            fontWeight: FontWeight.w800),
+                          color: colors.accentText,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
@@ -454,16 +487,19 @@ class _LangkahTanggal extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.info_outline_rounded,
-                size: AppSizes.iconXs,
-                color: theme.colorScheme.onSurfaceVariant),
+            Icon(
+              Icons.info_outline_rounded,
+              size: AppSizes.iconXs,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(width: AppSpacing.xs),
             Expanded(
               child: Text(
                 'Tanggal harus kosong di kedua barang.',
                 key: const Key('barter-ket-tanggal'),
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],
@@ -512,7 +548,9 @@ class _LangkahTinjau extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final text = theme.textTheme;
-    final muted = text.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = text.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final hari = hitungHari(tanggal.start!, tanggal.end!);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -535,8 +573,11 @@ class _LangkahTinjau extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         Row(
           children: [
-            Icon(Icons.event_outlined,
-                size: AppSizes.iconSm, color: theme.colorScheme.onSurfaceVariant),
+            Icon(
+              Icons.event_outlined,
+              size: AppSizes.iconSm,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Text(
@@ -561,7 +602,8 @@ class _LangkahTinjau extends StatelessWidget {
         ),
         AppCheckRow(
           key: const Key('barter-komit'),
-          label: 'Aku akan menjaga barang pinjaman dan mengembalikannya tepat '
+          label:
+              'Aku akan menjaga barang pinjaman dan mengembalikannya tepat '
               'waktu dalam kondisi yang sama.',
           value: komit,
           onChanged: onKomit,

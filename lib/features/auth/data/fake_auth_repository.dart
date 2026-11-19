@@ -89,44 +89,27 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> kirimTautanReset(String email) async {
+  Future<void> requestPasswordReset(String email) async {
     await Future<void>.delayed(delay);
     if (AuthValidators.campusEmail(email) != null) {
       throw const AuthException('Pakai email @students.usu.ac.id',
           field: AuthField.email);
     }
+    final account = _store.byIdentifier(email);
+    if (account != null) _store.buatTokenReset(account.user.id);
   }
 
   @override
-  Future<void> resetPassword({
-    required String email,
-    required String passwordBaru,
-  }) async {
+  Future<void> resetPassword(String token, String passwordBaru) async {
     await Future<void>.delayed(delay);
     final masalah = AuthValidators.newPassword(passwordBaru);
     if (masalah != null) throw AuthException(masalah);
-    final account = _store.byIdentifier(email);
-    if (account == null) {
+    final userId = _store.pakaiTokenReset(token);
+    if (userId == null) {
       throw const AuthException(
           'Tautan reset ini tidak berlaku. Minta tautan baru, ya.');
     }
-    _store.updatePassword(account.user.id, passwordBaru);
-  }
-
-  @override
-  Future<List<User>> akunGoogle() async => [
-        for (final id in const ['usr-001', 'usr-002', 'usr-003'])
-          ?_store.byId(id)?.user,
-      ];
-
-  @override
-  Future<User> loginDenganGoogle(String email) async {
-    await Future<void>.delayed(delay);
-    final account = _store.byIdentifier(email);
-    if (account == null) {
-      throw const AuthException('Akun Google ini belum terdaftar. Daftar dulu, ya.');
-    }
-    return _startSession(account.user);
+    _store.updatePassword(userId, passwordBaru);
   }
 
   @override

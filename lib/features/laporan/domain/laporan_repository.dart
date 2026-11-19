@@ -1,6 +1,11 @@
+import 'package:json_annotation/json_annotation.dart';
+
+import '../../../core/data/page.dart';
 import '../../auth/domain/user.dart';
 import '../../item/domain/item.dart';
 import 'laporan.dart';
+
+part 'laporan_repository.g.dart';
 
 class LaporanException implements Exception {
   const LaporanException(this.message);
@@ -16,6 +21,7 @@ const laporanMin = 20;
 const laporanMaks = 500;
 
 /// Laporan beserta data tampilannya, dilihat dari [viewerId].
+@JsonSerializable()
 class LaporanView {
   const LaporanView({
     required this.laporan,
@@ -25,10 +31,13 @@ class LaporanView {
     this.item,
   });
 
+  factory LaporanView.fromJson(Map<String, dynamic> json) =>
+      _$LaporanViewFromJson(json);
+
   final Laporan laporan;
   final String viewerId;
-  final User pelapor;
-  final User terlapor;
+  final PublicUser pelapor;
+  final PublicUser terlapor;
 
   /// Barang yang disewa (laporan terkait sewa).
   final Item? item;
@@ -41,11 +50,17 @@ class LaporanView {
       sayaTerlapor &&
       laporan.status == StatusLaporan.menungguTanggapan &&
       laporan.usulan != null;
+
+  Map<String, dynamic> toJson() => _$LaporanViewToJson(this);
 }
 
 abstract interface class LaporanRepository {
   /// Laporan yang kubuat, dan laporan terkait sewa tentang aku.
-  Stream<List<LaporanView>> laporanku(String userId);
+  Stream<Page<LaporanView>> laporanku(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   Stream<LaporanView?> watch(String id, String userId);
 

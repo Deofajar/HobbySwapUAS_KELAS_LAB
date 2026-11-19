@@ -33,11 +33,17 @@ abstract class Review with _$Review {
 
 /// Ulasan beserta penulisnya.
 @immutable
+@JsonSerializable()
 class ReviewDetail {
   const ReviewDetail({required this.review, required this.dari});
 
+  factory ReviewDetail.fromJson(Map<String, dynamic> json) =>
+      _$ReviewDetailFromJson(json);
+
   final Review review;
-  final User dari;
+  final PublicUser dari;
+
+  Map<String, dynamic> toJson() => _$ReviewDetailToJson(this);
 }
 
 class ReviewException implements Exception {

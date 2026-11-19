@@ -325,5 +325,9 @@ Simpan sebagai teks (nama enum), bukan angka urutan, supaya menambah nilai tidak
 | `participantIds` | `List<String>` | Baris di `chat_thread_participants` |
 | Kategori | Enum `Kategori` | Tetap enum; entitas `Category` di README §6 tidak punya model |
 | Favorit | Disimpan di perangkat | Tabel `favorites` |
-| Data pengguna lain | `User` wajib punya `nim` dan `email` | `PublicUserDto` tanpa keduanya; model Dart perlu disesuaikan |
+| Data pengguna lain | `PublicUser` tanpa `nim` dan `email` | Disusun dari `users`; bukan tabel sendiri. `User` lengkap hanya untuk akun yang sedang masuk |
+| Ringkasan sewa | `RingkasanSewa` | Dihitung saat diminta, tidak disimpan |
+| Halaman daftar | `Page<T>` | Bukan tabel. Tambahkan indeks untuk kolom urutan: `bookings.dibuat_pada`, `notifications.tanggal`, `chat_messages.sent_at`, `chat_threads.last_message_at`, `laporan.dibuat_pada`, `reviews.tanggal` |
+| Reset password | Token sekali pakai di memori | `password_reset_tokens`; simpan hash-nya saja |
+| Login Google | Tidak ada | Di luar cakupan MVP, jadi tidak ada kolom id Google |
 | Denda per hari | Dibaca langsung dari barang saat dihitung | Disalin ke `bookings` saat disetujui |

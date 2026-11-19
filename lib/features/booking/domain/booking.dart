@@ -105,6 +105,7 @@ AturanBatal aturanBatal(Booking b, DateTime hariIni) => switch (b.status) {
 
 /// Sewa beserta barang & kedua pihak, untuk daftar pengajuan/sewaan.
 @immutable
+@JsonSerializable()
 class BookingDetail {
   const BookingDetail({
     required this.booking,
@@ -114,16 +115,22 @@ class BookingDetail {
     this.itemTawaran,
   });
 
+  factory BookingDetail.fromJson(Map<String, dynamic> json) =>
+      _$BookingDetailFromJson(json);
+
   final Booking booking;
   final Item item;
-  final User penyewa;
-  final User pemilik;
+  final PublicUser penyewa;
+  final PublicUser pemilik;
 
   /// Barang milik penyewa yang ditukar (barter).
   final Item? itemTawaran;
 
   /// Pihak lain dari sudut pandang [userId].
-  User lawanDari(String userId) => userId == pemilik.id ? penyewa : pemilik;
+  PublicUser lawanDari(String userId) =>
+      userId == pemilik.id ? penyewa : pemilik;
+
+  Map<String, dynamic> toJson() => _$BookingDetailToJson(this);
 }
 
 /// Status tampil barang: nonaktif > disewa/dibarter (sewa atau barter

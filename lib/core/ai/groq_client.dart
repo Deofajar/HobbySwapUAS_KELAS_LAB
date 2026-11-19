@@ -4,6 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
+import '../../features/ai/domain/ai_repository.dart';
+
+export '../../features/ai/domain/ai_repository.dart' show AiException;
+
 /// API key Groq dari `--dart-define=GROQ_API_KEY=...` (tidak ditulis di kode).
 /// ponytail: key ikut terbawa di APK; untuk rilis publik pindahkan panggilan
 /// ini ke server/cloud function agar key tidak bisa dibongkar.
@@ -19,16 +23,10 @@ const _model = 'openai/gpt-oss-20b';
 const _ruangPenalaran = 300;
 final _endpoint = Uri.parse('https://api.groq.com/openai/v1/chat/completions');
 
-class AiException implements Exception {
-  AiException(this.message) {
-    // Fitur AI disembunyikan saat gagal; log ini menjelaskan alasannya.
-    if (kDebugMode) debugPrint('[AI Groq] $message');
-  }
-
-  final String message;
-
-  @override
-  String toString() => 'AiException: $message';
+/// Fitur AI disembunyikan saat gagal; log ini menjelaskan alasannya.
+AiException _gagal(String pesan) {
+  if (kDebugMode) debugPrint('[AI Groq] $pesan');
+  return AiException(pesan);
 }
 
 /// Klien Groq minimal: kirim instruksi + data, terima balasan JSON.
@@ -48,7 +46,7 @@ class GroqClient {
     required String data,
     int maxTokens = 200,
   }) async {
-    if (!aktif) throw AiException('API key Groq belum diatur.');
+    if (!aktif) throw _gagal('API key Groq belum diatur.');
     final http.Response res;
     try {
       res = await _client
@@ -73,12 +71,12 @@ class GroqClient {
           )
           .timeout(const Duration(seconds: 15));
     } catch (_) {
-      throw AiException('AI tidak bisa dihubungi.');
+      throw _gagal('AI tidak bisa dihubungi.');
     }
     if (res.statusCode != 200) {
       // Sertakan pesan error Groq (mis. model_not_found) agar mudah dilacak.
       final detail = utf8.decode(res.bodyBytes);
-      throw AiException(
+      throw _gagal(
         'AI gagal (HTTP ${res.statusCode}): '
         '${detail.length > 200 ? detail.substring(0, 200) : detail}',
       );
@@ -89,7 +87,7 @@ class GroqClient {
       final content = body['choices'][0]['message']['content'] as String;
       return jsonDecode(content) as Map<String, dynamic>;
     } catch (_) {
-      throw AiException('Jawaban AI tidak terbaca.');
+      throw _gagal('Jawaban AI tidak terbaca.');
     }
   }
 }

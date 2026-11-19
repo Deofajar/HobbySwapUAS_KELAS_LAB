@@ -1,9 +1,14 @@
+import '../../../core/data/page.dart';
 import 'notification_item.dart';
 
 /// Kontrak notifikasi (Aktivitas).
 abstract interface class NotificationRepository {
   /// Terbaru dulu.
-  Future<List<NotificationItem>> list(String userId);
+  Future<Page<NotificationItem>> list(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  });
 
   /// Jumlah belum dibaca; memancarkan ulang setiap ada perubahan.
   Stream<int> unreadCount(String userId);

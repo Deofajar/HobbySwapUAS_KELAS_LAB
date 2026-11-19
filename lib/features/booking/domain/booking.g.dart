@@ -6,6 +6,26 @@ part of 'booking.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+BookingDetail _$BookingDetailFromJson(Map<String, dynamic> json) =>
+    BookingDetail(
+      booking: Booking.fromJson(json['booking'] as Map<String, dynamic>),
+      item: Item.fromJson(json['item'] as Map<String, dynamic>),
+      penyewa: PublicUser.fromJson(json['penyewa'] as Map<String, dynamic>),
+      pemilik: PublicUser.fromJson(json['pemilik'] as Map<String, dynamic>),
+      itemTawaran: json['itemTawaran'] == null
+          ? null
+          : Item.fromJson(json['itemTawaran'] as Map<String, dynamic>),
+    );
+
+Map<String, dynamic> _$BookingDetailToJson(BookingDetail instance) =>
+    <String, dynamic>{
+      'booking': instance.booking.toJson(),
+      'item': instance.item.toJson(),
+      'penyewa': instance.penyewa.toJson(),
+      'pemilik': instance.pemilik.toJson(),
+      'itemTawaran': instance.itemTawaran?.toJson(),
+    };
+
 _Booking _$BookingFromJson(Map<String, dynamic> json) => _Booking(
   id: json['id'] as String,
   itemId: json['itemId'] as String,

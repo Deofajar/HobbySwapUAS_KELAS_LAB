@@ -208,7 +208,7 @@ void main() {
       expect(sesudah.jumlahUlasan, sebelum.jumlahUlasan + 1);
       expect(sesudah.rating, closeTo((4.8 * 36 + 3) / 37, 0.01));
 
-      final diterima = await reviewRepo.reviewsFor(sarah);
+      final diterima = (await reviewRepo.reviewsFor(sarah)).items;
       expect(diterima.first.review.id, review.id);
       expect(diterima.first.dari.id, gregorian);
     });

@@ -1,3 +1,4 @@
+import '../../../core/data/page.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../data/fake/fake_account_store.dart';
 import '../../../data/fake/fake_booking_store.dart';
@@ -98,18 +99,31 @@ class FakeReviewRepository implements ReviewRepository {
   }
 
   @override
-  Future<List<ReviewDetail>> reviewsFor(String userId) async {
+  Future<Page<ReviewDetail>> reviewsFor(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await Future<void>.delayed(delay);
-    return [
+    final ulasan = [
       for (final r in _reviews.all.where((r) => r.keUserId == userId))
-        if (_accounts.byId(r.dariUserId) case final dari?)
-          ReviewDetail(review: r, dari: dari.user),
+        if (_accounts.publik(r.dariUserId) case final dari?)
+          ReviewDetail(review: r, dari: dari),
     ]..sort((a, b) => b.review.tanggal.compareTo(a.review.tanggal));
+    return halamanDari(ulasan, cursor, limit);
   }
 
   @override
-  Future<List<Review>> reviewsBy(String userId) async {
+  Future<Page<Review>> reviewsBy(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async {
     await Future<void>.delayed(delay);
-    return _reviews.all.where((r) => r.dariUserId == userId).toList();
+    return halamanDari(
+      _reviews.all.where((r) => r.dariUserId == userId).toList(),
+      cursor,
+      limit,
+    );
   }
 }
