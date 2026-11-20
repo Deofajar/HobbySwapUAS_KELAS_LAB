@@ -85,8 +85,13 @@ service cloud.firestore {
       return ['dikirim', 'disetujui', 'ditolak', 'serahTerima', 'pengembalian', 'dibatalkan',
               'barterDikirim', 'barterDiminta', 'barterDisetujui'];
     }
-    // TODO B4: salin daftar tag ulasan yang diizinkan dari kode aplikasi.
-    function tagUlasan() { return ['TODO_ISI_DARI_KODE']; }
+    // Sama dengan tagPenyewaMenilai + tagPemilikMenilai + tagBarter di
+    // lib/features/review/domain/review.dart.
+    function tagUlasan() {
+      return ['Sesuai foto', 'Pemilik ramah', 'Tepat waktu', 'Bersih & rapi', 'Mudah diambil',
+              'Barang dijaga baik', 'Komunikatif', 'Ramah',
+              'Barangnya terawat', 'Tukar yang adil'];
+    }
     function kunciBooking() {
       return ['itemId', 'penyewaId', 'pemilikId', 'pihak', 'jenis', 'mulai', 'kembali',
               'mulaiTs', 'kembaliTs', 'lama', 'hari', 'hargaPerHariSnapshot', 'totalHarga',

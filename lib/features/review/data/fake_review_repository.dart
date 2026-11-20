@@ -55,16 +55,16 @@ class FakeReviewRepository implements ReviewRepository {
       peran = PeranUlasan.pemilikMenilaiPenyewa;
       keUserId = booking.penyewaId;
     } else {
-      throw const ReviewException('Kamu bukan pihak dalam sewa ini.');
+      throw const ReviewException(ReviewException.bukanPihak);
     }
     if (booking.status != StatusBooking.selesai) {
-      throw const ReviewException('Ulasan bisa diberikan setelah sewa selesai.');
+      throw const ReviewException(ReviewException.belumSelesai);
     }
     if (_reviews.all.any((r) => r.bookingId == bookingId && r.dariUserId == userId)) {
-      throw const ReviewException('Kamu sudah memberi ulasan untuk sewa ini.');
+      throw const ReviewException(ReviewException.sudahMenilai);
     }
     if (bintang < 1 || bintang > 5) {
-      throw const ReviewException('Pilih 1 sampai 5 bintang.');
+      throw const ReviewException(ReviewException.bintangSalah);
     }
     final masalah = periksaCerita(bintang, teks);
     if (masalah != null) throw ReviewException(masalah);

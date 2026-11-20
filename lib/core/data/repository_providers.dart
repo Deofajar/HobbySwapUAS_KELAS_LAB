@@ -37,6 +37,7 @@ import '../../features/laporan/domain/laporan_repository.dart';
 import '../../features/profile/data/fake_alat_demo_repository.dart';
 import '../../features/profile/domain/alat_demo_repository.dart';
 import '../../features/review/data/fake_review_repository.dart';
+import '../../features/review/data/firebase_review_repository.dart';
 import '../../features/review/domain/review_repository.dart';
 import '../../features/support/data/fake_support_repository.dart';
 import '../../features/support/domain/support_repository.dart';
@@ -81,6 +82,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.favorit,
   FiturData.sewa,
   FiturData.checklist,
+  FiturData.ulasan,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -203,6 +205,12 @@ final reviewRepositoryProvider = Provider<ReviewRepository>(
       reviews: ref.watch(fakeReviewStoreProvider),
       now: ref.watch(clockProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
+    ),
+    firebase: () => FirebaseReviewRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
+      kejadian: ref.watch(kejadianWriterProvider),
     ),
   ),
 );

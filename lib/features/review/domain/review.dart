@@ -49,6 +49,11 @@ class ReviewDetail {
 class ReviewException implements Exception {
   const ReviewException(this.message);
 
+  static const bukanPihak = 'Kamu bukan pihak dalam sewa ini.';
+  static const belumSelesai = 'Ulasan bisa diberikan setelah sewa selesai.';
+  static const sudahMenilai = 'Kamu sudah memberi ulasan untuk sewa ini.';
+  static const bintangSalah = 'Pilih 1 sampai 5 bintang.';
+
   final String message;
 
   @override

@@ -285,6 +285,17 @@ function petakan(data) {
       }
       j.oleh = id;
     }
+    if (status === 'selesai') {
+      Object.assign(dok.get(`bookings/${id}`), {
+        dendaPerHariSnapshot: item.dendaPerHari,
+        disetujuiPada: Timestamp.fromMillis(Date.now() - (2 - mulai) * HARI),
+        berlangsungPada: waktuWib(`${hari[0]}T09:30:00`),
+        selesaiPada: waktuWib(`${hari[hari.length - 1]}T16:30:00`),
+        statusBayar: 'lunas',
+        metodeBayar: 'tunai',
+        dibayarPada: waktuWib(`${hari[0]}T09:30:00`),
+      });
+    }
     if (status === 'berlangsung') {
       Object.assign(dok.get(`items/${itemId}`), {
         sedangDipinjam: id,
@@ -320,6 +331,9 @@ function petakan(data) {
   pengajuan('bkg-lusa', { itemId: 'itm-002', penyewaId: 'usr-001', mulai: 3, lama: 1, status: 'disetujui', dibuatJamLalu: 49 });
   pengajuan('bkg-bayar', { itemId: 'itm-015', penyewaId: 'usr-003', mulai: 5, lama: 2, status: 'disetujui', dibuatJamLalu: 48 });
   pengajuan('bkg-telat', { itemId: 'itm-013', penyewaId: 'usr-005', mulai: -4, lama: 3, status: 'berlangsung', dibuatJamLalu: 140 });
+  // B4b: sewa selesai yang belum diulas kedua pihak (Gregorian menyewa
+  // itm-004 milik Sarah).
+  pengajuan('bkg-belum-diulas', { itemId: 'itm-004', penyewaId: 'usr-001', mulai: -8, lama: 2, status: 'selesai', dibuatJamLalu: 260 });
   for (const [id, j] of jadwal) tulis(`jadwal/${id}`, j);
 
   // Checklist: itemId selalu terisi; peran per barang.
