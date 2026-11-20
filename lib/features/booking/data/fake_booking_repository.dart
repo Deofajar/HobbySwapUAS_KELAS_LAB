@@ -337,7 +337,7 @@ class FakeBookingRepository implements BookingRepository {
       throw const BookingException(AppTeks.sewaTidakDitemukan);
     }
     if (booking.penyewaId != me && item.ownerId != me) {
-      throw const BookingException('Kamu bukan pihak dalam sewa ini.');
+      throw const BookingException(BookingException.bukanPihak);
     }
     return (booking, item, me);
   }
@@ -348,14 +348,14 @@ class FakeBookingRepository implements BookingRepository {
     final (booking, item, me) = _sewaSaya(bookingId);
     final teks = alasan.trim();
     if (teks.isEmpty) {
-      throw const BookingException('Pilih atau tulis alasannya dulu, ya.');
+      throw const BookingException(BookingException.alasanBatalKosong);
     }
     final aturan = aturanBatal(booking, dateOnly(_now()));
     if (aturan == AturanBatal.tidakBisa ||
         booking.status != StatusBooking.disetujui) {
       throw BookingException(booking.status == StatusBooking.berlangsung
-          ? 'Sewa yang sudah berlangsung tidak bisa dibatalkan.'
-          : 'Sewa ini tidak bisa dibatalkan lagi.');
+          ? BookingException.sudahBerlangsung
+          : BookingException.tidakBisaBatal);
     }
     final batal = _bookings.update(booking.copyWith(
       status: StatusBooking.dibatalkan,
@@ -390,21 +390,20 @@ class FakeBookingRepository implements BookingRepository {
   }) async {
     final (booking, item, me) = _sewaSaya(bookingId);
     if (item.ownerId != me) {
-      throw const BookingException('Hanya pemilik yang mencatat pembayaran.');
+      throw const BookingException(BookingException.hanyaPemilikBayar);
     }
     if (booking.barter) {
-      throw const BookingException('Barter tidak memakai pembayaran.');
+      throw const BookingException(BookingException.barterTanpaBayar);
     }
     if (booking.status != StatusBooking.disetujui &&
         booking.status != StatusBooking.berlangsung) {
-      throw const BookingException('Sewa ini tidak menunggu pembayaran.');
+      throw const BookingException(BookingException.tidakMenungguBayar);
     }
     // Status berlangsung = checklist awal sudah disetujui kedua pihak.
     if (!diterima &&
         booking.status == StatusBooking.berlangsung &&
         booking.statusBayar == StatusBayar.lunas) {
-      throw const BookingException(
-          'Pembayaran tidak bisa diubah lagi setelah serah terima.');
+      throw const BookingException(BookingException.bayarTerkunci);
     }
     return _bookings.update(booking.copyWith(
       metodeBayar: metode,
@@ -424,7 +423,7 @@ class FakeBookingRepository implements BookingRepository {
     // Barang tawaran barter milik pengaju: pengaju yang menerima dendanya.
     final barang = tawaran ? _items.byId(itemId) : item;
     if (barang == null || barang.ownerId != me) {
-      throw const BookingException('Hanya pemilik barang yang mencatat denda.');
+      throw const BookingException(BookingException.hanyaPemilikDenda);
     }
     final denda = hitungDenda(
       tanggalKembali: booking.tanggalKembali,

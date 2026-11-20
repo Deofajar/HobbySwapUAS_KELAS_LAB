@@ -57,6 +57,24 @@ class FirebaseBookingRepository implements BookingRepository {
   Future<T> _jalan<T>(Future<T> Function() aksi) =>
       lewatFirebase(aksi, BookingException.new);
 
+  /// `runTransaction` yang meneruskan [BookingException] dari [aksi] apa
+  /// adanya. Error yang dilempar langsung dari handler bisa kalah cepat
+  /// dengan error native ("unknown") di plugin, jadi disimpan dulu dan
+  /// transaksi diakhiri tanpa tulisan.
+  Future<T> _transaksi<T>(Future<T> Function(Transaction tx) aksi) async {
+    BookingException? gagal;
+    final hasil = await _db.runTransaction<T?>((tx) async {
+      try {
+        return await aksi(tx);
+      } on BookingException catch (e) {
+        gagal = e;
+        return null;
+      }
+    });
+    if (gagal case final e?) throw e;
+    return hasil as T;
+  }
+
   Never _belum(String method, String sesi) => throw UnimplementedError(
     'FirebaseBookingRepository.$method dibuat di sesi $sesi '
     '(docs/firebase/rencana-backend.md).',
@@ -423,7 +441,7 @@ class FirebaseBookingRepository implements BookingRepository {
           if (d.id != bookingId) d.id: d.reference,
     };
 
-    final hasil = await _db.runTransaction((tx) async {
+    final hasil = await _transaksi((tx) async {
       // 1. Semua baca dulu.
       final b = (await tx.get(ref)).data();
       final jadwal = {
@@ -607,28 +625,231 @@ class FirebaseBookingRepository implements BookingRepository {
     );
   });
 
-  // ------------------------------------------------------ B3c, B6a
+  // ---------------------------------------------------------------- B3c
 
+  /// Sewa yang melibatkan [uid] (penyewa atau pemilik).
+  Map<String, dynamic> _sewaSaya(Map<String, dynamic>? d, String uid) {
+    if (d == null) throw const BookingException(AppTeks.sewaTidakDitemukan);
+    if (d['penyewaId'] != uid && d['pemilikId'] != uid) {
+      throw const BookingException(BookingException.bukanPihak);
+    }
+    return d;
+  }
+
+  /// Transaksi: status → dibatalkan, kunci jadwal semua barangnya dilepas,
+  /// dan `jumlahBatalMendadak + 1` bila hari H sampai tanggal kembali.
   @override
   Future<void> batalkanSewa(String bookingId, String alasan) =>
-      _belum('batalkanSewa', 'B3c');
+      _jalan(() async {
+        final uid = _uid();
+        final teks = alasan.trim();
+        if (teks.length < 3) {
+          throw const BookingException(BookingException.alasanBatalKosong);
+        }
+        final ref = _bookings.doc(bookingId);
+        final d = await _transaksi((tx) async {
+          final d = _sewaSaya((await tx.get(ref)).data(), uid);
+          if (d['status'] != StatusBooking.disetujui.name) {
+            throw BookingException(
+              d['status'] == StatusBooking.berlangsung.name
+                  ? BookingException.sudahBerlangsung
+                  : BookingException.tidakBisaBatal,
+            );
+          }
+          final hari = hariSewa(d);
+          final itemIds = _idBarang(d);
+          final jadwal = {
+            for (final id in itemIds)
+              id: (await tx.get(_db.doc('jadwal/$id'))).data(),
+          };
+          tx.update(ref, {
+            'status': StatusBooking.dibatalkan.name,
+            'dibatalkanOleh': uid,
+            'dibatalkanPada': FieldValue.serverTimestamp(),
+            'alasanBatal': teks,
+          });
+          for (final id in itemIds) {
+            final kunci = jadwal[id]?['hari'] as Map? ?? const {};
+            tx.update(_db.doc('jadwal/$id'), {
+              for (final h in hari)
+                if (kunci[h] == bookingId)
+                  FieldPath(['hari', h]): FieldValue.delete(),
+              'oleh': bookingId,
+              'diperbarui': FieldValue.serverTimestamp(),
+            });
+          }
+          if (batalMendadak(d, _hariIni)) {
+            tx.update(_db.doc('users/$uid'), {
+              'jumlahBatalMendadak': FieldValue.increment(1),
+            });
+          }
+          return d;
+        });
+
+        final olehPemilik = d['pemilikId'] == uid;
+        final (item, profil) = await (
+          _db.doc('items/${d['itemId']}').get(),
+          _db.doc('users/$uid').get(),
+        ).wait;
+        _users.lupakan(uid);
+        final nama = profil.data()?['nama'] ?? 'Pihak lain';
+        await _kejadian.catat(
+          pemicuId: uid,
+          lawanId: (olehPemilik ? d['penyewaId'] : d['pemilikId']) as String,
+          itemId: d['itemId'] as String,
+          bookingId: bookingId,
+          kejadian: KejadianSewa.dibatalkan,
+          tipe: TipeNotifikasi.sewaDibatalkan,
+          judul: 'Sewa dibatalkan',
+          isi:
+              '$nama membatalkan sewa '
+              '${item.data()?['judul'] ?? 'barang'}: $teks',
+          tautan: olehPemilik ? '/sewaan?tab=riwayat' : '/pengajuan',
+        );
+      });
+
+  /// Mengambil ulang sewa setelah diubah (waktu server sudah terisi).
+  Future<Booking> _baca(DocumentReference<Map<String, dynamic>> ref) async {
+    final s = await ref.get();
+    return bookingDariFirestore(s.id, s.data()!, sekarang: _now());
+  }
 
   @override
   Future<Booking> catatPembayaran(
     String bookingId, {
     required MetodeBayar metode,
     required bool diterima,
-  }) => _belum('catatPembayaran', 'B3c');
+  }) => _jalan(() async {
+    final uid = _uid();
+    final ref = _bookings.doc(bookingId);
+    final d = _sewaSaya((await ref.get()).data(), uid);
+    if (d['pemilikId'] != uid) {
+      throw const BookingException(BookingException.hanyaPemilikBayar);
+    }
+    if (d['jenis'] == JenisTransaksi.barter.name) {
+      throw const BookingException(BookingException.barterTanpaBayar);
+    }
+    final status = d['status'];
+    if (status != StatusBooking.disetujui.name &&
+        status != StatusBooking.berlangsung.name) {
+      throw const BookingException(BookingException.tidakMenungguBayar);
+    }
+    // Lunas → belum hanya sebelum pemilik menyetujui checklist awal.
+    if (!diterima && d['statusBayar'] == StatusBayar.lunas.name) {
+      final cl = await _db
+          .doc('bookings/$bookingId/checklists/awal_${d['itemId']}')
+          .get();
+      if (status == StatusBooking.berlangsung.name ||
+          cl.data()?['disetujuiPemilik'] == true) {
+        throw const BookingException(BookingException.bayarTerkunci);
+      }
+    }
+    await ref.update({
+      'statusBayar': (diterima ? StatusBayar.lunas : StatusBayar.belum).name,
+      'metodeBayar': metode.name,
+      'dibayarPada': diterima ? FieldValue.serverTimestamp() : null,
+    });
+    return _baca(ref);
+  });
 
+  /// Denda dihitung dari snapshot denda saat disetujui dan hari ini (WIB).
+  /// Barter: [itemId] = barang tawaran → dicatat pengaju sebagai
+  /// `dendaTawaran`.
   @override
   Future<Booking> catatDenda(
     String bookingId, {
     required bool diterima,
     String? itemId,
-  }) => _belum('catatDenda', 'B3c');
+  }) => _jalan(() async {
+    final uid = _uid();
+    final ref = _bookings.doc(bookingId);
+    final d = _sewaSaya((await ref.get()).data(), uid);
+    final tawaran = itemId != null && itemId == d['itemTawaranId'];
+    final pemilikBarang = tawaran ? d['penyewaId'] : d['pemilikId'];
+    if (pemilikBarang != uid) {
+      throw const BookingException(BookingException.hanyaPemilikDenda);
+    }
+    if (d['status'] != StatusBooking.berlangsung.name) {
+      throw const BookingException(BookingException.dendaBukanSaatnya);
+    }
+    final perHari =
+        (d[tawaran ? 'dendaTawaranPerHariSnapshot' : 'dendaPerHariSnapshot']
+                as num?)
+            ?.toInt() ??
+        0;
+    final denda = hitungDenda(
+      tanggalKembali: parseTanggal(d['kembali'] as String),
+      hariKembali: _hariIni,
+      dendaPerHari: perHari,
+    );
+    await ref.update({
+      tawaran ? 'dendaTawaran' : 'dendaTerlambat': diterima ? denda.total : 0,
+    });
+    return _baca(ref);
+  });
 
+  /// Query agregasi `count()` / `sum('totalHarga')`, jadi angkanya dari semua
+  /// sewa, bukan halaman yang sudah dimuat. Setiap query membawa
+  /// `penyewaId == uid` atau `pemilikId == uid` (rules baca sewa).
   @override
-  Future<RingkasanSewa> ringkasan() => _belum('ringkasan', 'B3c');
+  Future<RingkasanSewa> ringkasan() => _jalan(() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return const RingkasanSewa();
+    final selesai = StatusBooking.selesai.name;
+    QueryJson sebagai(String pihak) => _bookings.where(pihak, isEqualTo: uid);
+    Future<int> hitung(QueryJson q) async => (await q.count().get()).count ?? 0;
+
+    final (awal, akhir) = rentangBulanWib(_hariIni);
+    final hasil = await Future.wait([
+      for (final (pihak, jenis) in [
+        ('penyewaId', 'sewa'),
+        ('pemilikId', 'sewa'),
+        ('penyewaId', 'barter'),
+        ('pemilikId', 'barter'),
+      ])
+        hitung(
+          sebagai(pihak)
+              .where('status', isEqualTo: selesai)
+              .where('jenis', isEqualTo: jenis),
+        ),
+      hitung(
+        sebagai('pemilikId')
+            .where('status', isEqualTo: StatusBooking.menunggu.name),
+      ),
+      sebagai('pemilikId')
+          .where(
+            'status',
+            whereIn: [
+              StatusBooking.disetujui.name,
+              StatusBooking.berlangsung.name,
+              selesai,
+            ],
+          )
+          .where('mulaiTs', isGreaterThanOrEqualTo: awal)
+          .where('mulaiTs', isLessThan: akhir)
+          .aggregate(sum('totalHarga'))
+          .get()
+          .then((s) => s.getSum('totalHarga')?.toInt() ?? 0),
+    ]);
+    final [
+      menyewa,
+      menyewakan,
+      barterPengaju,
+      barterPemilik,
+      menunggu,
+      pendapatan,
+    ] = hasil;
+    return RingkasanSewa(
+      jumlahMenyewa: menyewa,
+      jumlahMenyewakan: menyewakan,
+      jumlahBarter: barterPengaju + barterPemilik,
+      pengajuanMenunggu: menunggu,
+      pendapatanBulanIni: pendapatan,
+      jumlahDisewakan: menyewakan + barterPemilik,
+    );
+  });
+
+  // ---------------------------------------------------------------- B6a
 
   @override
   Future<Booking> createBarter({

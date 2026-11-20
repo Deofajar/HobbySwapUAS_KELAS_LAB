@@ -25,6 +25,19 @@ class BookingException implements Exception {
   static const pengajuanTidakDitemukan = 'Pengajuan ini tidak ditemukan.';
   static const sudahDijawab =
       'Pengajuan ini sudah dijawab pemilik, jadi tidak bisa dibatalkan.';
+  static const alasanBatalKosong = 'Pilih atau tulis alasannya dulu, ya.';
+  static const bukanPihak = 'Kamu bukan pihak dalam sewa ini.';
+  static const sudahBerlangsung =
+      'Sewa yang sudah berlangsung tidak bisa dibatalkan.';
+  static const tidakBisaBatal = 'Sewa ini tidak bisa dibatalkan lagi.';
+  static const hanyaPemilikBayar = 'Hanya pemilik yang mencatat pembayaran.';
+  static const barterTanpaBayar = 'Barter tidak memakai pembayaran.';
+  static const tidakMenungguBayar = 'Sewa ini tidak menunggu pembayaran.';
+  static const bayarTerkunci =
+      'Pembayaran tidak bisa diubah lagi setelah serah terima.';
+  static const hanyaPemilikDenda = 'Hanya pemilik barang yang mencatat denda.';
+  static const dendaBukanSaatnya =
+      'Denda dicatat saat pengembalian, ketika sewa sedang berlangsung.';
   static const mulaiLewat =
       'Tanggal mulai pengajuan ini sudah lewat, jadi tidak bisa disetujui.';
 

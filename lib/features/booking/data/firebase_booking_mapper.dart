@@ -134,3 +134,18 @@ bool bentrokJadwal(
 bool bisaDitolakPemilik(Map<String, dynamic> d) =>
     d['status'] == StatusBooking.menunggu.name &&
     d['perluTanggapanPengaju'] != true;
+
+/// Batal pada hari H sampai tanggal kembali = mendadak (tercatat di profil
+/// yang membatalkan). Sama dengan `batalSetelahDisetujui` di rules: lewat
+/// tanggal kembali (barang tidak pernah diambil) tidak tercatat.
+bool batalMendadak(Map<String, dynamic> d, DateTime hariIni) {
+  final h = formatTanggal(hariIni);
+  return h.compareTo(d['mulai'] as String) >= 0 &&
+      h.compareTo(d['kembali'] as String) <= 0;
+}
+
+/// Awal bulan [hariIni] dan awal bulan berikutnya, 00.00 WIB.
+(Timestamp, Timestamp) rentangBulanWib(DateTime hariIni) => (
+  tengahMalamWib(DateTime(hariIni.year, hariIni.month)),
+  tengahMalamWib(DateTime(hariIni.year, hariIni.month + 1)),
+);

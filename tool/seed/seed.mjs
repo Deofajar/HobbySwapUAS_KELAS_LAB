@@ -241,7 +241,7 @@ function petakan(data) {
   function pengajuan(id, { itemId, penyewaId, mulai, lama, status = 'menunggu', pesan = null, dibuatJamLalu = 72 }) {
     const item = barangById.get(itemId);
     const hari = daftarHari(tglWib(mulai), tglWib(mulai + lama - 1));
-    const disetujui = status === 'disetujui';
+    const disetujui = ['disetujui', 'berlangsung'].includes(status);
     tulis(`bookings/${id}`, {
       itemId,
       penyewaId,
@@ -279,8 +279,20 @@ function petakan(data) {
     });
     if (disetujui) {
       const j = jadwal.get(itemId);
-      for (const h of hari) j.hari[h] = id;
+      for (const h of hari) {
+        if (j.hari[h] && j.hari[h] !== id) throw new Error(`${id}: ${itemId} ${h} sudah dikunci ${j.hari[h]}`);
+        j.hari[h] = id;
+      }
       j.oleh = id;
+    }
+    if (status === 'berlangsung') {
+      Object.assign(dok.get(`items/${itemId}`), {
+        sedangDipinjam: id,
+        dipinjamSampai: hari[hari.length - 1],
+        dipinjamJenis: 'sewa',
+        transaksiTerakhir: id,
+      });
+      dok.get(`bookings/${id}`).berlangsungPada = Timestamp.fromMillis(Date.now() - 2 * HARI);
     }
   }
 
@@ -302,6 +314,12 @@ function petakan(data) {
   // disetujui, jadi ditolak otomatis saat Gregorian membuka Pengajuan Masuk.
   pengajuan('bkg-terkunci', { itemId: 'itm-014', penyewaId: 'usr-004', mulai: 30, lama: 2, status: 'disetujui', dibuatJamLalu: 10 });
   pengajuan('bkg-susulan', { itemId: 'itm-014', penyewaId: 'usr-003', mulai: 31, lama: 1, dibuatJamLalu: 3 });
+  // B3c: batal mendadak (hari H) dan bebas (lusa) untuk Gregorian sebagai
+  // penyewa; catat pembayaran dan denda untuk Gregorian sebagai pemilik.
+  pengajuan('bkg-hari-h', { itemId: 'itm-005', penyewaId: 'usr-001', mulai: 0, lama: 2, status: 'disetujui', dibuatJamLalu: 50 });
+  pengajuan('bkg-lusa', { itemId: 'itm-002', penyewaId: 'usr-001', mulai: 3, lama: 1, status: 'disetujui', dibuatJamLalu: 49 });
+  pengajuan('bkg-bayar', { itemId: 'itm-015', penyewaId: 'usr-003', mulai: 5, lama: 2, status: 'disetujui', dibuatJamLalu: 48 });
+  pengajuan('bkg-telat', { itemId: 'itm-013', penyewaId: 'usr-005', mulai: -4, lama: 3, status: 'berlangsung', dibuatJamLalu: 140 });
   for (const [id, j] of jadwal) tulis(`jadwal/${id}`, j);
 
   // Checklist: itemId selalu terisi; peran per barang.

@@ -133,4 +133,36 @@ void main() {
       isTrue,
     );
   });
+
+  test('daftar sewa dan ringkasan (B3) punya indeks', () {
+    for (final pihak in ['penyewaId', 'pemilikId']) {
+      expect(
+        _adaIndeks(
+          'bookings',
+          {pihak: 'ASCENDING'},
+          [(path: 'dibuatPada', mode: 'DESCENDING')],
+        ),
+        isTrue,
+        reason: 'daftar $pihak',
+      );
+      expect(
+        _adaIndeks('bookings', {
+          pihak: 'ASCENDING',
+          'status': 'ASCENDING',
+          'jenis': 'ASCENDING',
+        }, const []),
+        isTrue,
+        reason: 'hitungan selesai $pihak',
+      );
+    }
+    // Pendapatan bulan ini: status in [...] + rentang mulaiTs.
+    expect(
+      _adaIndeks(
+        'bookings',
+        {'pemilikId': 'ASCENDING', 'status': 'ASCENDING'},
+        [(path: 'mulaiTs', mode: 'ASCENDING')],
+      ),
+      isTrue,
+    );
+  });
 }
