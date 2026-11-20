@@ -123,7 +123,7 @@ void main() {
     expect(await repo.unreadCount(gregorian).first, greaterThan(0));
     await repo.markAllRead(gregorian);
     expect(await repo.unreadCount(gregorian).first, 0);
-    expect((await repo.list(gregorian)).items.every((n) => n.sudahDibaca), isTrue);
+    expect((await repo.list(gregorian).first).items.every((n) => n.sudahDibaca), isTrue);
   });
 
   test('themeMode tersimpan dan terbaca lagi saat app dibuka ulang', () async {

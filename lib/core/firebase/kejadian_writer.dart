@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/activity/data/firebase_notification_repository.dart';
 import '../../features/activity/domain/notification_item.dart';
 import '../../features/chat/data/firebase_chat_mapper.dart';
 import '../../features/chat/domain/chat_message.dart';
@@ -72,17 +73,16 @@ class KejadianWriter {
           );
       }
       if (tipe != null) {
-        batch.set(_db.collection('users/$lawanId/notifikasi').doc(), {
-          'tipe': tipe.name,
-          'judul': judul,
-          'isi': isi,
-          'tanggal': FieldValue.serverTimestamp(),
-          'sudahDibaca': false,
-          'tautan': tautan,
-          'bookingId': bookingId,
-          'laporanId': null,
-          'dihapusPada': null,
-        });
+        FirebaseNotificationRepository.tulisKe(
+          batch,
+          _db,
+          userId: lawanId,
+          tipe: tipe,
+          judul: judul,
+          isi: isi,
+          tautan: tautan,
+          bookingId: bookingId,
+        );
       }
       await batch.commit();
     } on FirebaseException catch (e) {

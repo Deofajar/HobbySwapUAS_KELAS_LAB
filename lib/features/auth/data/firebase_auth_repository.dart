@@ -5,7 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/firebase/firebase_error_mapper.dart';
-import '../../../core/firebase/notifikasi_pribadi.dart';
+import '../../activity/data/firebase_notification_repository.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../core/utils/validators.dart';
 import '../../activity/domain/notification_item.dart';
@@ -197,7 +197,7 @@ class FirebaseAuthRepository implements AuthRepository {
       return;
     }
     final diterima = status == StatusVerifikasi.terverifikasi;
-    await buatNotifikasiPribadi(
+    await FirebaseNotificationRepository.buatPribadi(
       _db,
       uid: user.id,
       id: id,

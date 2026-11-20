@@ -185,7 +185,7 @@ void main() {
     });
   });
 
-  test('B5a: fitur siap Firebase sampai pesan; bawaan data contoh', () {
+  test('B5b: fitur siap Firebase sampai notifikasi; bawaan data contoh', () {
     expect(fiturSiapFirebase, {
       FiturData.auth,
       FiturData.verifikasi,
@@ -195,6 +195,7 @@ void main() {
       FiturData.checklist,
       FiturData.ulasan,
       FiturData.pesan,
+      FiturData.notifikasi,
     });
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);

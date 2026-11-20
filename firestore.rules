@@ -186,14 +186,23 @@ service cloud.firestore {
       // B5
       match /notifikasi/{notifId} {
         allow read: if masuk() && userId == saya();
-        allow update: if masuk() && userId == saya() && hanyaUbah(['sudahDibaca', 'dihapusPada']);
+        // Tandai dibaca, hapus lunak (dihapusPada = waktu server), atau
+        // urungkan (dihapusPada kembali null).
+        allow update: if masuk() && userId == saya()
+          && hanyaUbah(['sudahDibaca', 'dihapusPada'])
+          && request.resource.data.sudahDibaca is bool
+          && (request.resource.data.dihapusPada == null
+              || request.resource.data.dihapusPada == request.time);
         allow delete: if false;
+        // Tipe pribadi (pengingat, hasil verifikasi) hanya untuk diri sendiri;
+        // tipe lain hanya untuk lawan di sewa/laporan yang sama.
         allow create: if masuk() && notifValid() && (
-             (userId == saya() && request.resource.data.tipe in tipePribadi())
-          || (request.resource.data.get('bookingId', null) is string
-              && antarPihakBooking(request.resource.data.bookingId))
-          || (request.resource.data.get('laporanId', null) is string
-              && antarPihakLaporan(request.resource.data.laporanId))
+          request.resource.data.tipe in tipePribadi()
+            ? userId == saya()
+            : ((request.resource.data.get('bookingId', null) is string
+                && antarPihakBooking(request.resource.data.bookingId))
+              || (request.resource.data.get('laporanId', null) is string
+                && antarPihakLaporan(request.resource.data.laporanId)))
         );
 
         function notifValid() {

@@ -9,6 +9,7 @@ import '../../data/fake/fake_item_store.dart';
 import '../../data/fake/fake_laporan_store.dart';
 import '../../data/fake/fake_notification_store.dart';
 import '../../features/activity/data/fake_notification_repository.dart';
+import '../../features/activity/data/firebase_notification_repository.dart';
 import '../../features/activity/domain/notification_repository.dart';
 import '../../features/ai/data/fake_ai_repository.dart';
 import '../../features/ai/data/groq_ai_repository.dart';
@@ -85,6 +86,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.checklist,
   FiturData.ulasan,
   FiturData.pesan,
+  FiturData.notifikasi,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -222,6 +224,11 @@ final notificationRepositoryProvider = Provider<NotificationRepository>(
     FiturData.notifikasi,
     fake: () => FakeNotificationRepository(
       store: ref.watch(fakeNotificationStoreProvider),
+    ),
+    firebase: () => FirebaseNotificationRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      now: ref.watch(clockProvider),
     ),
   ),
 );

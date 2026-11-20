@@ -15,16 +15,21 @@ class FakeNotificationRepository implements NotificationRepository {
   int _unread(String userId) =>
       _store.all.where((n) => n.userId == userId && !n.sudahDibaca).length;
 
-  @override
-  Future<Page<NotificationItem>> list(
-    String userId, {
-    String? cursor,
-    int limit = ukuranHalamanBawaan,
-  }) async {
-    await Future<void>.delayed(delay);
+  Page<NotificationItem> _halaman(String userId, String? cursor, int limit) {
     final milik = _store.all.where((n) => n.userId == userId).toList()
       ..sort((a, b) => b.tanggal.compareTo(a.tanggal));
     return halamanDari(milik, cursor, limit);
+  }
+
+  @override
+  Stream<Page<NotificationItem>> list(
+    String userId, {
+    String? cursor,
+    int limit = ukuranHalamanBawaan,
+  }) async* {
+    await Future<void>.delayed(delay);
+    yield _halaman(userId, cursor, limit);
+    yield* _store.changes.map((_) => _halaman(userId, cursor, limit));
   }
 
   @override
@@ -51,4 +56,8 @@ class FakeNotificationRepository implements NotificationRepository {
 
   @override
   Future<void> restore(NotificationItem item) async => _store.put(item);
+
+  /// Pengingat palsu sudah dihitung saat [FakeNotificationStore] dibuat.
+  @override
+  Stream<void> pantauPengingat(String userId) => const Stream.empty();
 }
