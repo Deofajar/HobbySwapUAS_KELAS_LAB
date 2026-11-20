@@ -28,10 +28,9 @@ class FakeBookingRepository implements BookingRepository {
     this.delay = const Duration(milliseconds: 900),
   });
 
-  static const barangSendiriMessage = 'Ini barangmu sendiri.';
-  static const pengajuanGandaMessage =
-      'Kamu sudah mengajukan tanggal ini. Tunggu jawaban pemilik dulu.';
-  static const autoTolakMessage = 'Tanggal sudah diambil penyewa lain';
+  static const barangSendiriMessage = BookingException.barangSendiri;
+  static const pengajuanGandaMessage = BookingException.pengajuanGanda;
+  static const autoTolakMessage = BookingException.autoTolak;
 
   final SessionStorage _storage;
   final FakeAccountStore _accounts;
@@ -70,13 +69,13 @@ class FakeBookingRepository implements BookingRepository {
 
     final item = _items.byId(itemId);
     if (item == null) {
-      throw const BookingException('Barang ini sudah tidak tersedia.');
+      throw const BookingException(BookingException.barangTidakAda);
     }
     if (item.ownerId == renter.id) {
       throw const BookingException(barangSendiriMessage);
     }
     if (!item.aktif) {
-      throw const BookingException('Barang ini sedang tidak disewakan.');
+      throw const BookingException(BookingException.barangNonaktif);
     }
 
     final masalah = periksaRentang(

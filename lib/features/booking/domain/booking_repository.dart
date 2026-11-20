@@ -6,6 +6,16 @@ import 'owner_stats.dart';
 class BookingException implements Exception {
   const BookingException(this.message);
 
+  static const barangSendiri = 'Ini barangmu sendiri.';
+  static const pengajuanGanda =
+      'Kamu sudah mengajukan tanggal ini. Tunggu jawaban pemilik dulu.';
+  static const barangTidakAda = 'Barang ini sudah tidak tersedia.';
+  static const barangNonaktif = 'Barang ini sedang tidak disewakan.';
+
+  /// Alasan tolak otomatis; `Kedaluwarsa` dicocokkan persis oleh rules.
+  static const autoTolak = 'Tanggal sudah diambil penyewa lain';
+  static const kedaluwarsa = 'Kedaluwarsa';
+
   final String message;
 
   @override

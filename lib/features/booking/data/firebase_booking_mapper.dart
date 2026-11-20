@@ -1,0 +1,101 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../../core/firebase/tanggal_wib.dart';
+import '../domain/booking.dart';
+
+/// Pemetaan `bookings/{id}` ↔ [Booking] (docs/firebase/model-firestore.md).
+/// Tanpa akses jaringan, supaya bisa diuji tanpa emulator.
+
+T _enum<T extends Enum>(List<T> values, Object? nama, T bawaan) =>
+    values.where((v) => v.name == nama).firstOrNull ?? bawaan;
+
+int _int(Object? v) => v is num ? v.toInt() : 0;
+
+DateTime? _waktu(Object? v) => v is Timestamp ? v.toDate() : null;
+
+/// Dokumen `bookings/{id}` → [Booking]. Waktu server yang belum terisi
+/// (tulisan lokal yang belum dikonfirmasi) memakai [sekarang].
+Booking bookingDariFirestore(
+  String id,
+  Map<String, dynamic> d, {
+  DateTime? sekarang,
+}) => Booking(
+  id: id,
+  itemId: d['itemId'] as String? ?? '',
+  penyewaId: d['penyewaId'] as String? ?? '',
+  tanggalMulai: parseTanggal(d['mulai'] as String),
+  tanggalKembali: parseTanggal(d['kembali'] as String),
+  totalHarga: _int(d['totalHarga']),
+  status: _enum(StatusBooking.values, d['status'], StatusBooking.menunggu),
+  pesan: d['pesan'] as String?,
+  dibuatPada: _waktu(d['dibuatPada']) ?? sekarang ?? DateTime.now(),
+  alasanTolak: d['alasanTolak'] as String?,
+  statusBayar: _enum(StatusBayar.values, d['statusBayar'], StatusBayar.belum),
+  metodeBayar: MetodeBayar.values
+      .where((m) => m.name == d['metodeBayar'])
+      .firstOrNull,
+  dibayarPada: _waktu(d['dibayarPada']),
+  dendaTerlambat: _int(d['dendaTerlambat']),
+  dibatalkanOleh: d['dibatalkanOleh'] as String?,
+  alasanBatal: d['alasanBatal'] as String?,
+  jenis: _enum(JenisTransaksi.values, d['jenis'], JenisTransaksi.sewa),
+  itemTawaranId: d['itemTawaranId'] as String?,
+  perluTanggapanPengaju: d['perluTanggapanPengaju'] == true,
+  dendaTawaran: _int(d['dendaTawaran']),
+);
+
+/// Dokumen pengajuan sewa baru tanpa `dibuatPada` (diisi waktu server).
+/// Semua field yang dibaca rules (`pemilikId`, `pihak`, `mulaiTs`,
+/// `kembaliTs`, `lama`, `hari`, snapshot harga) dihitung di sini.
+Map<String, dynamic> sewaBaru({
+  required String itemId,
+  required String penyewaId,
+  required String pemilikId,
+  required int hargaPerHari,
+  required DateTime mulai,
+  required DateTime kembali,
+  String? pesan,
+}) {
+  final hari = daftarHari(mulai, kembali);
+  final teks = pesan?.trim();
+  return {
+    'itemId': itemId,
+    'penyewaId': penyewaId,
+    'pemilikId': pemilikId,
+    'pihak': [penyewaId, pemilikId],
+    'jenis': JenisTransaksi.sewa.name,
+    'mulai': hari.first,
+    'kembali': hari.last,
+    'mulaiTs': tengahMalamWib(mulai),
+    'kembaliTs': tengahMalamWib(kembali),
+    'lama': hari.length,
+    'hari': hari,
+    'hargaPerHariSnapshot': hargaPerHari,
+    'totalHarga': hargaPerHari * hari.length,
+    'status': StatusBooking.menunggu.name,
+    'pesan': teks == null || teks.isEmpty ? null : teks,
+    'alasanTolak': null,
+    'statusBayar': StatusBayar.belum.name,
+    'metodeBayar': null,
+    'dibayarPada': null,
+    'dendaPerHariSnapshot': 0,
+    'dendaTerlambat': 0,
+    'dibatalkanOleh': null,
+    'alasanBatal': null,
+    'itemTawaranId': null,
+    'perluTanggapanPengaju': false,
+    'dendaTawaranPerHariSnapshot': 0,
+    'dendaTawaran': 0,
+    'disetujuiPada': null,
+    'ditolakPada': null,
+    'dibatalkanPada': null,
+    'berlangsungPada': null,
+    'selesaiPada': null,
+  };
+}
+
+/// Pengajuan menunggu yang tanggal mulainya sudah lewat (WIB) dan boleh
+/// ditutup sebagai `ditolak` dengan alasan "Kedaluwarsa".
+bool sudahKedaluwarsa(Map<String, dynamic> d, DateTime hariIni) =>
+    d['status'] == StatusBooking.menunggu.name &&
+    (d['mulai'] as String).compareTo(formatTanggal(hariIni)) < 0;

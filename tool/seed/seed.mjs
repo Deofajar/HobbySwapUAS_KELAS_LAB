@@ -235,6 +235,50 @@ function petakan(data) {
       }
     }
   }
+  // B3a: pengajuan Gregorian yang tidak dijawab sampai tanggal mulainya lewat.
+  // Saat Sewaan Saya / Pengajuan Masuk dibuka, aplikasi menutupnya sebagai
+  // "Kedaluwarsa".
+  {
+    const item = barangById.get('itm-002');
+    const kemarin = new Date(Date.now() + 7 * JAM - HARI).toISOString().slice(0, 10);
+    const hari = daftarHari(kemarin, kemarin);
+    tulis('bookings/bkg-kedaluwarsa', {
+      ...sewaById.values().next().value,
+      itemId: 'itm-002',
+      penyewaId: 'usr-001',
+      pemilikId: item.ownerId,
+      pihak: ['usr-001', item.ownerId],
+      jenis: 'sewa',
+      mulai: kemarin,
+      kembali: kemarin,
+      mulaiTs: waktuWib(`${kemarin}T00:00:00`),
+      kembaliTs: waktuWib(`${kemarin}T00:00:00`),
+      lama: 1,
+      hari,
+      hargaPerHariSnapshot: item.hargaPerHari,
+      totalHarga: item.hargaPerHari,
+      status: 'menunggu',
+      pesan: 'Masih bisa disewa untuk kemarin?',
+      dibuatPada: Timestamp.fromMillis(Date.now() - 3 * HARI),
+      alasanTolak: null,
+      statusBayar: 'belum',
+      metodeBayar: null,
+      dibayarPada: null,
+      dendaPerHariSnapshot: 0,
+      dendaTerlambat: 0,
+      dibatalkanOleh: null,
+      alasanBatal: null,
+      itemTawaranId: null,
+      perluTanggapanPengaju: false,
+      dendaTawaranPerHariSnapshot: 0,
+      dendaTawaran: 0,
+      disetujuiPada: null,
+      ditolakPada: null,
+      dibatalkanPada: null,
+      berlangsungPada: null,
+      selesaiPada: null,
+    });
+  }
   for (const [id, j] of jadwal) tulis(`jadwal/${id}`, j);
 
   // Checklist: itemId selalu terisi; peran per barang.

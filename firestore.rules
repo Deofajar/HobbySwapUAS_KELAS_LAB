@@ -361,7 +361,11 @@ service cloud.firestore {
     // ================================================================
 
     match /bookings/{bookingId} {
-      allow read: if masuk()
+      // resource == null: bookingById untuk sewa yang tidak ada mengembalikan null,
+      // bukan permission-denied (tidak membocorkan isi sewa siapa pun).
+      allow get: if masuk() && (resource == null
+        || resource.data.penyewaId == saya() || resource.data.pemilikId == saya());
+      allow list: if masuk()
         && (resource.data.penyewaId == saya() || resource.data.pemilikId == saya());
       // dasarBaru dievaluasi sekali, lalu bercabang per jenis: memeriksa sewaBaru lalu
       // barterBaru (masing-masing dengan dasarBaru) melewati batas 1000 ekspresi.

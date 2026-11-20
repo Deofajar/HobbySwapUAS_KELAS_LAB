@@ -17,6 +17,7 @@ import '../../features/auth/data/fake_auth_repository.dart';
 import '../../features/auth/data/firebase_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
 import '../../features/booking/data/fake_booking_repository.dart';
+import '../../features/booking/data/firebase_booking_repository.dart';
 import '../../features/booking/domain/booking_repository.dart';
 import '../../features/chat/data/chat_providers.dart';
 import '../../features/chat/data/fake_chat_repository.dart';
@@ -43,6 +44,7 @@ import '../../features/verification/data/firebase_verification_repository.dart';
 import '../../features/verification/domain/verification_repository.dart';
 import '../ai/groq_client.dart';
 import '../firebase/firebase_providers.dart';
+import '../firebase/kejadian_writer.dart';
 import '../firebase/public_user_cache.dart';
 import '../storage/session_storage.dart';
 import '../utils/clock.dart';
@@ -76,6 +78,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.verifikasi,
   FiturData.barang,
   FiturData.favorit,
+  FiturData.sewa,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -155,6 +158,13 @@ final bookingRepositoryProvider = Provider<BookingRepository>(
       now: ref.watch(clockProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
       chat: ref.watch(fakeChatStoreProvider),
+    ),
+    firebase: () => FirebaseBookingRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
+      kejadian: ref.watch(kejadianWriterProvider),
+      now: ref.watch(clockProvider),
     ),
   ),
 );
