@@ -812,10 +812,11 @@ service cloud.firestore {
           && (!soalSewa || d.usulan in ['perbaikanPenyewa', 'gantiRugi', 'diskusi'])
           && (d.get('usulan', null) != 'gantiRugi' || bilangan(d.nominal, 1, 100000000))
           && d.dibuatPada == request.time
-          && d.riwayat is list && d.riwayat.size() == 1
-          // TODO B6: samakan status awal laporan perilaku/lainnya dengan FakeLaporanRepository
-          && (soalSewa ? d.status == 'menungguTanggapan'
-                       : d.status in ['menungguTanggapan', 'dibanding']);
+          // Sama dengan FakeLaporanRepository: semua laporan mulai
+          // menungguTanggapan. Perilaku/lainnya hanya terlihat pelapor dan
+          // riwayatnya langsung berisi "Diteruskan ke tim HobbySwap".
+          && d.status == 'menungguTanggapan'
+          && d.riwayat is list && d.riwayat.size() == (soalSewa ? 1 : 2);
       }
       function tambahSatuRiwayat() {
         return request.resource.data.riwayat.size() == resource.data.riwayat.size() + 1;

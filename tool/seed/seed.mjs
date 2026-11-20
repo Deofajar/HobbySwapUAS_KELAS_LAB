@@ -402,6 +402,27 @@ function petakan(data) {
     return { uid: u.id, email: u.email.toLowerCase(), password, displayName: u.nama };
   });
 
+  // B6b: laporan contoh dari lib/data/fake/fake_laporan_store.dart. Sarah
+  // melaporkan kerusakan tenda (bkg-024, Gregorian penyewa); menunggu
+  // tanggapan Gregorian.
+  const lprDibuat = Timestamp.fromMillis(Date.now() - 7 * HARI);
+  if (!sewaById.has('bkg-024')) throw new Error('Seed laporan butuh bkg-024');
+  tulis('laporan/lpr-001', {
+    bookingId: 'bkg-024',
+    pelaporId: 'usr-004',
+    terlaporId: 'usr-001',
+    jenis: 'kerusakan',
+    itemChecklistBermasalah: ['Frame, pasak, atau tali lengkap'],
+    deskripsi: 'Dua pasak tenda tidak ikut dikembalikan dan satu tali penahan putus. Pasak & tali pengganti sekitar Rp20.000.',
+    fotoBukti: ['simulasi://laporan/lpr-001/0'],
+    usulan: 'gantiRugi',
+    nominal: 20000,
+    status: 'menungguTanggapan',
+    riwayat: [{ waktu: lprDibuat, judul: 'Laporan dikirim', isi: null, olehUserId: 'usr-004' }],
+    terlihatOleh: ['usr-004', 'usr-001'],
+    dibuatPada: lprDibuat,
+  });
+
   // Notifikasi (semua milik Gregorian di data contoh)
   for (const n of data.notifikasi) {
     tulis(`users/${n.userId}/notifikasi/${n.id}`, {

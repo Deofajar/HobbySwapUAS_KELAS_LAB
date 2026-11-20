@@ -10,6 +10,19 @@ part 'laporan_repository.g.dart';
 class LaporanException implements Exception {
   const LaporanException(this.message);
 
+  static const diriSendiri = 'Kamu tidak bisa melaporkan dirimu sendiri.';
+  static const penggunaTidakAda = 'Pengguna ini tidak ditemukan.';
+  static const panjangDeskripsi =
+      'Ceritakan masalahnya $laporanMin–$laporanMaks karakter, ya.';
+  static const pilihItem = 'Pilih item yang bermasalah dulu, ya.';
+  static const pilihUsulan = 'Pilih usulan penyelesaiannya dulu, ya.';
+  static const isiNominal = 'Isi nominal ganti ruginya, ya.';
+  static const butuhSewa = 'Laporan ini harus terkait sewa.';
+  static const tidakDitemukan = 'Laporan tidak ditemukan.';
+  static const hanyaTerlapor = 'Hanya pihak terlapor yang bisa menanggapi.';
+  static const sudahDitanggapi = 'Laporan ini sudah ditanggapi.';
+  static const belumBisaSelesai = 'Laporan ini belum bisa diselesaikan.';
+
   final String message;
 
   @override

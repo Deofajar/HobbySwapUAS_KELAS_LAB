@@ -94,6 +94,36 @@ class KejadianWriter {
   }
 }
 
+extension KejadianLaporan on KejadianWriter {
+  /// Notifikasi laporan (laporanBaru/laporanDitanggapi) ke [lawanId]. Rules
+  /// mengizinkannya hanya antara pelapor dan terlapor [laporanId]. Tanpa
+  /// pesan sistem.
+  Future<void> catatLaporan({
+    required String lawanId,
+    required String laporanId,
+    required TipeNotifikasi tipe,
+    required String judul,
+    required String isi,
+  }) async {
+    try {
+      final batch = _db.batch();
+      FirebaseNotificationRepository.tulisKe(
+        batch,
+        _db,
+        userId: lawanId,
+        tipe: tipe,
+        judul: judul,
+        isi: isi,
+        tautan: '/laporan/$laporanId',
+        laporanId: laporanId,
+      );
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      debugPrint('Notifikasi laporan $laporanId tidak tercatat: ${e.code}');
+    }
+  }
+}
+
 final kejadianWriterProvider = Provider<KejadianWriter>(
   (ref) => KejadianWriter(ref.watch(firestoreProvider)),
 );

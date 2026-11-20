@@ -99,23 +99,25 @@ class FakeLaporanRepository implements LaporanRepository {
     final me = _me;
     final teks = deskripsi.trim();
     if (terlaporId == me) {
-      throw const LaporanException('Kamu tidak bisa melaporkan dirimu sendiri.');
+      throw const LaporanException(LaporanException.diriSendiri);
     }
     if (_accounts.byId(terlaporId) == null) {
-      throw const LaporanException('Pengguna ini tidak ditemukan.');
+      throw const LaporanException(LaporanException.penggunaTidakAda);
     }
     if (teks.length < laporanMin || teks.length > laporanMaks) {
-      throw const LaporanException(
-          'Ceritakan masalahnya $laporanMin–$laporanMaks karakter, ya.');
+      throw const LaporanException(LaporanException.panjangDeskripsi);
+    }
+    if (jenis.terkaitSewa && bookingId == null) {
+      throw const LaporanException(LaporanException.butuhSewa);
     }
     if (jenis == JenisLaporan.kerusakan && itemBermasalah.isEmpty) {
-      throw const LaporanException('Pilih item yang bermasalah dulu, ya.');
+      throw const LaporanException(LaporanException.pilihItem);
     }
     if (jenis.terkaitSewa && usulan == null) {
-      throw const LaporanException('Pilih usulan penyelesaiannya dulu, ya.');
+      throw const LaporanException(LaporanException.pilihUsulan);
     }
     if (usulan == UsulanPenyelesaian.gantiRugi && (nominal ?? 0) <= 0) {
-      throw const LaporanException('Isi nominal ganti ruginya, ya.');
+      throw const LaporanException(LaporanException.isiNominal);
     }
     final now = _now();
     final laporan = _store.put(Laporan(
@@ -161,12 +163,12 @@ class FakeLaporanRepository implements LaporanRepository {
 
   Laporan _milikTerlapor(String id) {
     final l = _store.byId(id);
-    if (l == null) throw const LaporanException('Laporan tidak ditemukan.');
+    if (l == null) throw const LaporanException(LaporanException.tidakDitemukan);
     if (l.terlaporId != _me) {
-      throw const LaporanException('Hanya pihak terlapor yang bisa menanggapi.');
+      throw const LaporanException(LaporanException.hanyaTerlapor);
     }
     if (l.status != StatusLaporan.menungguTanggapan || l.usulan == null) {
-      throw const LaporanException('Laporan ini sudah ditanggapi.');
+      throw const LaporanException(LaporanException.sudahDitanggapi);
     }
     return l;
   }
@@ -209,9 +211,9 @@ class FakeLaporanRepository implements LaporanRepository {
   Future<Laporan> tandaiSelesai(String id) async {
     await Future<void>.delayed(delay);
     final l = _store.byId(id);
-    if (l == null) throw const LaporanException('Laporan tidak ditemukan.');
+    if (l == null) throw const LaporanException(LaporanException.tidakDitemukan);
     if (l.pelaporId != _me || l.status != StatusLaporan.diterima) {
-      throw const LaporanException('Laporan ini belum bisa diselesaikan.');
+      throw const LaporanException(LaporanException.belumBisaSelesai);
     }
     return _catat(l, StatusLaporan.selesai, 'Laporan selesai');
   }

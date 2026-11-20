@@ -35,6 +35,7 @@ import '../../features/item/data/fake_item_repository.dart';
 import '../../features/item/data/firebase_item_repository.dart';
 import '../../features/item/domain/item_repository.dart';
 import '../../features/laporan/data/fake_laporan_repository.dart';
+import '../../features/laporan/data/firebase_laporan_repository.dart';
 import '../../features/laporan/domain/laporan_repository.dart';
 import '../../features/profile/data/fake_alat_demo_repository.dart';
 import '../../features/profile/domain/alat_demo_repository.dart';
@@ -42,6 +43,7 @@ import '../../features/review/data/fake_review_repository.dart';
 import '../../features/review/data/firebase_review_repository.dart';
 import '../../features/review/domain/review_repository.dart';
 import '../../features/support/data/fake_support_repository.dart';
+import '../../features/support/data/firebase_support_repository.dart';
 import '../../features/support/domain/support_repository.dart';
 import '../../features/verification/data/fake_verification_repository.dart';
 import '../../features/verification/data/firebase_verification_repository.dart';
@@ -87,6 +89,8 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.ulasan,
   FiturData.pesan,
   FiturData.notifikasi,
+  FiturData.laporan,
+  FiturData.bantuan,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -284,6 +288,13 @@ final laporanRepositoryProvider = Provider<LaporanRepository>(
       now: ref.watch(clockProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
     ),
+    firebase: () => FirebaseLaporanRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
+      kejadian: ref.watch(kejadianWriterProvider),
+      now: ref.watch(clockProvider),
+    ),
   ),
 );
 
@@ -291,6 +302,10 @@ final supportRepositoryProvider = Provider<SupportRepository>(
   (ref) => _pilih<SupportRepository>(
     FiturData.bantuan,
     fake: () => FakeSupportRepository(),
+    firebase: () => FirebaseSupportRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+    ),
   ),
 );
 
