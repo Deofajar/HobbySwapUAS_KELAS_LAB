@@ -262,7 +262,7 @@ flutter test integration_test -d emulator-5554 --dart-define=USE_EMULATOR=true
 ```
 
 - Proyek sungguhan: **`hobbyswap-44cc9`** (`lib/firebase_options.dart`, alias `prod` di `.firebaserc`). Dengan `--dart-define=USE_EMULATOR=true`, aplikasi dan tes memakai proyek emulator `demo-hobbyswap` (lihat `lib/core/firebase/bootstrap.dart`), jadi pengembangan dan tes tidak pernah menulis ke proyek sungguhan. Plugin Gradle `google-services` sengaja tidak dipakai: Firebase diinisialisasi dari Dart, dan bila `flutterfire configure` dijalankan ulang, hapus lagi baris plugin yang ditambahkannya di `android/`.
-- Deploy rules dan indeks ke proyek sungguhan: `toolules-test
+- Deploy rules dan indeks ke proyek sungguhan: `.	oolules-test
 ode_modules.binirebase.cmd deploy --only firestore:rules,firestore:indexes --project prod`. Menjalankan aplikasi terhadap proyek sungguhan: `flutter run --dart-define=USE_FAKE_DATA=false` (tanpa `USE_EMULATOR`).
 - Sudah tersambung Firebase: **akun dan verifikasi KTM (B1)**. Masuk memakai email kampus (bukan NIM). Akun baru wajib memverifikasi email sebelum mengirim KTM; di emulator tautannya ada di Emulator UI → Authentication. Lupa password memakai halaman reset bawaan Firebase. KTM ditinjau admin lewat Console: lihat [`docs/firebase/admin.md`](docs/firebase/admin.md).
 - **Barang (B2a)** juga sudah di Firestore: Beranda, pencarian, filter, detail, dan Barang Saya. Pencarian mencari awalan kata di judul (kata pertama di server, kata berikutnya, lokasi, dan kategori disaring di klien). Sejak B3a, barang baru juga bisa diajukan sewanya.
