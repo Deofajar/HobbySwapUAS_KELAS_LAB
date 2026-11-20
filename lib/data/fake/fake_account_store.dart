@@ -27,6 +27,8 @@ class FakeAccountStore {
 
   int get length => _accounts.length;
 
+  List<SampleAccount> get all => List.unmodifiable(_accounts);
+
   SampleAccount? byId(String id) =>
       _accounts.where((a) => a.user.id == id).firstOrNull;
 

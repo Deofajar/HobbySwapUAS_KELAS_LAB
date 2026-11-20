@@ -19,6 +19,7 @@ import '../../../core/widgets/app_error_banner.dart';
 import '../../../core/widgets/app_menu.dart';
 import '../../../core/widgets/batal_mendadak_label.dart';
 import '../../activity/data/notification_providers.dart';
+import '../../admin/data/admin_providers.dart';
 import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../booking/data/booking_providers.dart';
@@ -183,6 +184,13 @@ class ProfilPage extends ConsumerWidget {
                 valueColor: statusColor,
                 onTap: () => context.push(statusRoute),
               ),
+              if (ref.watch(apakahAdminProvider).value ?? false)
+                AppMenuRow(
+                  key: const Key('menu-admin-ktm'),
+                  icon: Icons.admin_panel_settings_outlined,
+                  label: 'Tinjau KTM (admin)',
+                  onTap: () => context.push(AppRoutes.adminKtm),
+                ),
             ]),
             const AppMenuLabel('Preferensi'),
             AppMenuCard(children: [

@@ -4,14 +4,15 @@ import '../../auth/domain/user.dart';
 
 enum PhotoSource { camera, gallery }
 
-/// Foto dokumen. Di tahap UI-first [path] masih `null` (pratinjau simulasi);
-/// nanti berisi file dari kamera/galeri untuk diunggah.
+/// Foto dokumen dari kamera/galeri. [bytes] `null` = pratinjau simulasi (tes
+/// widget tanpa plugin kamera).
 @immutable
 class VerificationPhoto {
-  const VerificationPhoto({required this.source, this.path});
+  const VerificationPhoto({required this.source, this.path, this.bytes});
 
   final PhotoSource source;
   final String? path;
+  final Uint8List? bytes;
 }
 
 class VerificationException implements Exception {

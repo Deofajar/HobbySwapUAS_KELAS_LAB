@@ -37,6 +37,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Slot foto kosong membuka lembar kamera/galeri (B7a); di tes, kamera
+  /// memakai pemilih simulasi.
+  Future<void> tambahFoto(WidgetTester tester, String key) async {
+    await tapVisible(tester, find.byKey(Key(key)));
+    await tester.tap(find.text('Ambil foto'));
+    await tester.pumpAndSettle();
+  }
+
   AppButton button(WidgetTester tester, Key key) =>
       tester.widget<AppButton>(find.byKey(key));
 
@@ -144,8 +152,8 @@ void main() {
         for (var i = 0; i < 5; i++) {
           await tapVisible(tester, find.byKey(Key('kondisi-$i')));
         }
-        await tapVisible(tester, find.byKey(const Key('foto-0')));
-        await tapVisible(tester, find.byKey(const Key('foto-1')));
+        await tambahFoto(tester, 'foto-0');
+        await tambahFoto(tester, 'foto-1');
         expect(
           find.textContaining('5 dari 5 dicek', findRichText: true),
           findsOneWidget,
@@ -198,8 +206,8 @@ void main() {
         await tapVisible(tester, find.byKey(Key('kondisi-$i')));
       }
       expect(find.byKey(const Key('laporkan-kerusakan')), findsNothing);
-      await tapVisible(tester, find.byKey(const Key('foto-0')));
-      await tapVisible(tester, find.byKey(const Key('foto-2')));
+      await tambahFoto(tester, 'foto-0');
+      await tambahFoto(tester, 'foto-2');
       await tapVisible(tester, find.byKey(const Key('checklist-setujui')));
       await waitRepo(tester);
 

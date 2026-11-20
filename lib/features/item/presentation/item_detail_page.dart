@@ -17,6 +17,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_avatar.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_foto.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_icon_tile_button.dart';
@@ -288,13 +289,19 @@ class _HeroState extends State<_Hero> {
               child: PageView.builder(
                 itemCount: count,
                 onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, _) => Center(
-                  child: Icon(
-                    item.kategori.icon,
-                    color: AppPalette.cream,
-                    size: AppSizes.detailHeroIcon,
-                  ),
-                ),
+                itemBuilder: (_, i) {
+                  final ikon = Center(
+                    child: Icon(
+                      item.kategori.icon,
+                      color: AppPalette.cream,
+                      size: AppSizes.detailHeroIcon,
+                    ),
+                  );
+                  if (item.daftarFoto.isEmpty) return ikon;
+                  return SizedBox.expand(
+                    child: AppFoto(item.daftarFoto[i], pengganti: ikon),
+                  );
+                },
               ),
             ),
             Positioned(

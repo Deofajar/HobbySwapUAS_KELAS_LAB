@@ -847,6 +847,40 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ================================================================
+    // BAGIAN 7 — Foto base64 (B7a, tanpa Firebase Storage)
+    // ================================================================
+    // Foto sudah dikecilkan di aplikasi (maks. 800 px, kualitas 70). Batas
+    // 450.000 karakter base64 (±330 KB) = PenyimpanFotoFirestore.maksBase64,
+    // jauh di bawah batas dokumen 1 MiB. Foto tidak bisa diubah/dihapus.
+    function base64Sah(data) {
+      return data is string && data.size() > 0 && data.size() <= 450000;
+    }
+
+    // Foto barang, checklist, pesan, laporan: siapa pun yang masuk boleh
+    // membaca (id acak, dirujuk dari dokumen yang sudah dijaga rules).
+    match /fotos/{fotoId} {
+      allow read: if masuk();
+      allow create: if masuk()
+        && request.resource.data.keys().hasOnly(['pemilikId', 'tujuan', 'data', 'dibuatPada'])
+        && request.resource.data.pemilikId == saya()
+        && request.resource.data.tujuan in ['barang', 'checklist', 'pesan', 'laporan']
+        && base64Sah(request.resource.data.data)
+        && request.resource.data.dibuatPada == request.time;
+      allow update, delete: if false;
+    }
+
+    // Foto KTM & selfie: hanya pemilik dan admin.
+    match /fotoPrivat/{userId}/foto/{fotoId} {
+      allow read: if masuk() && (userId == saya() || admin());
+      allow create: if masuk() && userId == saya()
+        && request.resource.data.keys().hasOnly(['jenis', 'data', 'dibuatPada'])
+        && request.resource.data.jenis in ['ktm', 'selfie']
+        && base64Sah(request.resource.data.data)
+        && request.resource.data.dibuatPada == request.time;
+      allow update, delete: if false;
+    }
+
     match /config/{docId} {
       allow read: if masuk();
       allow write: if false;

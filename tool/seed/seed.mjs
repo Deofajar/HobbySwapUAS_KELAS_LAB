@@ -423,6 +423,10 @@ function petakan(data) {
     dibuatPada: lprDibuat,
   });
 
+  // B7a: Gregorian admin di emulator (menu Tinjau KTM). Di proyek sungguhan
+  // admin dibuat sendiri lewat Console: admins/{uid} (docs/firebase/admin.md).
+  if (keEmulator) tulis('admins/usr-001', { dibuatPada: Timestamp.now() });
+
   // Notifikasi (semua milik Gregorian di data contoh)
   for (const n of data.notifikasi) {
     tulis(`users/${n.userId}/notifikasi/${n.id}`, {
@@ -487,7 +491,7 @@ async function kosongkan(akun) {
     await fetch(`http://${authHost}/emulator/v1/projects/${projectId}/accounts`, { method: 'DELETE' });
     return;
   }
-  for (const nama of ['users', 'nim', 'verifikasi', 'items', 'jadwal', 'bookings', 'reviews', 'threads', 'laporan', 'supportTickets']) {
+  for (const nama of ['users', 'nim', 'verifikasi', 'items', 'jadwal', 'bookings', 'reviews', 'threads', 'laporan', 'supportTickets', 'fotos', 'fotoPrivat']) {
     await db.recursiveDelete(db.collection(nama));
   }
   await auth.deleteUsers(akun.map((a) => a.uid));

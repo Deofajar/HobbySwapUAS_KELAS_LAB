@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_foto.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/app_back_button.dart';
@@ -412,20 +413,23 @@ class _BandingFoto extends StatelessWidget {
                 image: foto != null,
                 child: AspectRatio(
                   aspectRatio: AppSizes.fotoPesan.aspectRatio,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: foto == null
-                          ? AppColors.of(context).surfaceAlt
-                          : kategori.tileColor,
-                      borderRadius: AppRadius.previewAll,
-                    ),
-                    child: Icon(
-                      foto == null
-                          ? Icons.hide_image_outlined
-                          : Icons.image_outlined,
-                      color: foto == null
-                          ? theme.colorScheme.onSurfaceVariant
-                          : AppPalette.cream,
+                  child: ClipRRect(
+                    borderRadius: AppRadius.previewAll,
+                    child: AppFoto(
+                      foto,
+                      pengganti: Container(
+                        color: foto == null
+                            ? AppColors.of(context).surfaceAlt
+                            : kategori.tileColor,
+                        child: Icon(
+                          foto == null
+                              ? Icons.hide_image_outlined
+                              : Icons.image_outlined,
+                          color: foto == null
+                              ? theme.colorScheme.onSurfaceVariant
+                              : AppPalette.cream,
+                        ),
+                      ),
                     ),
                   ),
                 ),

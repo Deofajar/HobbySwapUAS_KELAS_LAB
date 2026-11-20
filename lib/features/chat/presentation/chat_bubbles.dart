@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_foto.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/dates.dart';
@@ -189,16 +190,20 @@ class ChatGelembung extends StatelessWidget {
       TipePesan.foto => Semantics(
           label: 'Foto',
           image: true,
-          child: Container(
-            width: AppSizes.fotoPesan.width,
-            height: AppSizes.fotoPesan.height,
-            decoration: BoxDecoration(
-              color: kategori.tileColor,
-              borderRadius: const BorderRadius.all(
-                  Radius.circular(AppRadius.fotoPesan)),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.all(
+                Radius.circular(AppRadius.fotoPesan)),
+            child: SizedBox.fromSize(
+              size: AppSizes.fotoPesan,
+              child: AppFoto(
+                message.payload['foto'] as String?,
+                pengganti: ColoredBox(
+                  color: kategori.tileColor,
+                  child: const Icon(Icons.image_outlined,
+                      color: AppPalette.cream, size: AppSizes.iconLg),
+                ),
+              ),
             ),
-            child: const Icon(Icons.image_outlined,
-                color: AppPalette.cream, size: AppSizes.iconLg),
           ),
         ),
       _ => Container(

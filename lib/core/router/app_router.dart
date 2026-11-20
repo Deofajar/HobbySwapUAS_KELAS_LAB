@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/activity/presentation/aktivitas_page.dart';
+import '../../features/admin/presentation/admin_ktm_page.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_page.dart';
 import '../../features/auth/presentation/lupa_password_pages.dart';
@@ -121,6 +122,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       _page(AppRoutes.tentang, (_, _) => const TentangPage()),
       _page(AppRoutes.hapusAkun, (_, _) => const HapusAkunPage()),
       _page(AppRoutes.favoritku, (_, _) => const FavoritkuPage()),
+      _page(AppRoutes.adminKtm, (_, _) => const AdminKtmPage()),
       _page(AppRoutes.laporanku, (_, _) => const LaporankuPage()),
       // Harus sebelum /laporan/:id supaya "baru" tidak dianggap id.
       _page(

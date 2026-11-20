@@ -199,6 +199,7 @@ void main() {
       FiturData.notifikasi,
       FiturData.laporan,
       FiturData.bantuan,
+      FiturData.foto,
     });
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);

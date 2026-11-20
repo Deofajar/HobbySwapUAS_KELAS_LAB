@@ -11,7 +11,10 @@ import '../../../core/utils/clock.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/haptics.dart';
+import '../../../core/foto/ambil_foto.dart';
+import '../../../core/foto/penyimpan_foto.dart';
 import '../../../core/widgets/app_avatar.dart';
+import '../../../core/widgets/app_foto.dart';
 import '../../../core/widgets/app_back_button.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
@@ -114,6 +117,24 @@ class _ChecklistPageState extends ConsumerState<ChecklistPage> {
     daftarKondisi: _draft ?? remote.daftarKondisi,
     catatan: _catatan.text.trim().isEmpty ? null : _catatan.text.trim(),
   );
+
+  /// Foto bukti: slot kosong → kamera/galeri → unggah; slot terisi → hapus.
+  Future<void> _foto(HandoverChecklist remote, int i, KondisiItem k) async {
+    if (k.foto != null) {
+      _edit(remote, i, (k) => k.copyWith(foto: null));
+      return;
+    }
+    final hasil = await pilihDanUnggahFoto(
+      context,
+      ref,
+      judul: 'Foto bukti ${k.label}',
+      tujuan: TujuanFoto.checklist,
+    );
+    if (!mounted) return;
+    if (hasil case FotoTerunggah(ref: final foto)) {
+      _edit(remote, i, (k) => k.copyWith(foto: foto));
+    }
+  }
 
   void _edit(
     HandoverChecklist remote,
@@ -534,16 +555,7 @@ class _ChecklistPageState extends ConsumerState<ChecklistPage> {
                                 i,
                                 (k) => k.copyWith(dicek: !k.dicek),
                               ),
-                              onFoto: () => _edit(
-                                remote,
-                                i,
-                                (k) => k.copyWith(
-                                  foto: k.foto == null
-                                      ? 'simulasi://checklist/'
-                                            '${widget.bookingId}/${_tahap.name}/$i'
-                                      : null,
-                                ),
-                              ),
+                              onFoto: () => _foto(remote, i, items[i]),
                             ),
                           ],
                         ],
@@ -749,7 +761,7 @@ class _KondisiRow extends StatelessWidget {
           _FotoSlot(
             key: Key('foto-$index'),
             label: item.label,
-            filled: item.foto != null,
+            fotoRef: item.foto,
             enabled: enabled,
             onTap: onFoto,
           ),
@@ -763,31 +775,37 @@ class _FotoSlot extends StatelessWidget {
   const _FotoSlot({
     super.key,
     required this.label,
-    required this.filled,
+    required this.fotoRef,
     required this.enabled,
     required this.onTap,
   });
 
   final String label;
-  final bool filled;
+  final String? fotoRef;
   final bool enabled;
   final VoidCallback onTap;
+
+  bool get filled => fotoRef != null;
 
   @override
   Widget build(BuildContext context) {
     const radius = BorderRadius.all(Radius.circular(AppRadius.filterButton));
     final visual = filled
-        ? Container(
-            width: AppSizes.fotoSlot,
-            height: AppSizes.fotoSlot,
-            decoration: const BoxDecoration(
-              color: AppPalette.brandMid,
-              borderRadius: radius,
-            ),
-            child: const Icon(
-              Icons.image_rounded,
-              color: AppPalette.cream,
-              size: AppSizes.iconMd,
+        ? ClipRRect(
+            borderRadius: radius,
+            child: SizedBox.square(
+              dimension: AppSizes.fotoSlot,
+              child: AppFoto(
+                fotoRef,
+                pengganti: const ColoredBox(
+                  color: AppPalette.brandMid,
+                  child: Icon(
+                    Icons.image_rounded,
+                    color: AppPalette.cream,
+                    size: AppSizes.iconMd,
+                  ),
+                ),
+              ),
             ),
           )
         : DashedBorder(

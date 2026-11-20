@@ -10,7 +10,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_back_button.dart';
-import '../../../core/widgets/app_bottom_sheet.dart';
+import '../../../core/foto/ambil_foto.dart';
+import '../../../core/foto/penyimpan_foto.dart';
+import '../../../core/widgets/app_foto.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_chip.dart';
@@ -29,10 +31,8 @@ import '../../../core/constants/app_strings.dart';
 import '../../booking/domain/booking_rules.dart';
 import '../../../core/utils/formatters.dart';
 
-/// Penanda foto simulasi (UI-first; belum kamera/galeri asli).
-const _fotoSimulasi = 'simulasi://foto-barang';
-
-enum _FotoChoice { camera, gallery, remove }
+/// Sama dengan batas `daftarFoto` di firestore.rules.
+const maksFotoBarang = 8;
 
 /// Tambah barang ([itemId] null) atau ubah barang milik sendiri.
 class ItemFormPage extends ConsumerStatefulWidget {
@@ -114,40 +114,24 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
   void _back() =>
       context.canPop() ? context.pop() : context.go(AppRoutes.barangSaya);
 
+  /// Foto baru ditambahkan (maks. [maksFotoBarang]); "Hapus foto" mengosongkan.
   Future<void> _pickFoto() async {
-    final choice = await showAppBottomSheet<_FotoChoice>(
+    final hasil = await pilihDanUnggahFoto(
       context,
-      builder: (sheet) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const AppSheetTitle('Foto barang'),
-          AppSheetAction(
-            icon: Icons.photo_camera_outlined,
-            label: 'Ambil foto',
-            onTap: () => Navigator.pop(sheet, _FotoChoice.camera),
-          ),
-          AppSheetAction(
-            icon: Icons.photo_library_outlined,
-            label: 'Pilih dari galeri',
-            onTap: () => Navigator.pop(sheet, _FotoChoice.gallery),
-          ),
-          if (_foto.isNotEmpty)
-            AppSheetAction(
-              icon: Icons.delete_outline_rounded,
-              label: 'Hapus foto',
-              destructive: true,
-              onTap: () => Navigator.pop(sheet, _FotoChoice.remove),
-            ),
-        ],
-      ),
+      ref,
+      judul: 'Foto barang',
+      tujuan: TujuanFoto.barang,
+      bisaHapus: _foto.isNotEmpty,
     );
-    if (choice == null || !mounted) return;
-    setState(
-      () => _foto = choice == _FotoChoice.remove
-          ? const []
-          : const [_fotoSimulasi],
-    );
+    if (!mounted) return;
+    switch (hasil) {
+      case FotoTerunggah(:final ref):
+        setState(() => _foto = [..._foto, ref].take(maksFotoBarang).toList());
+      case FotoDihapus():
+        setState(() => _foto = const []);
+      case FotoBatal():
+        break;
+    }
   }
 
   Future<void> _submit() async {
@@ -299,7 +283,12 @@ class _ItemFormPageState extends ConsumerState<ItemFormPage> {
               enabled: !_submitting,
               preview: _foto.isEmpty
                   ? null
-                  : _FotoPreview(kategori: _kategori ?? Kategori.lainnya),
+                  : AppFoto(
+                      _foto.last,
+                      pengganti: _FotoPreview(
+                        kategori: _kategori ?? Kategori.lainnya,
+                      ),
+                    ),
               onTap: _pickFoto,
             ),
             const SizedBox(height: AppSpacing.xl),

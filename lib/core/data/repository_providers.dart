@@ -9,6 +9,9 @@ import '../../data/fake/fake_item_store.dart';
 import '../../data/fake/fake_laporan_store.dart';
 import '../../data/fake/fake_notification_store.dart';
 import '../../features/activity/data/fake_notification_repository.dart';
+import '../../features/admin/data/fake_admin_repository.dart';
+import '../../features/admin/data/firebase_admin_repository.dart';
+import '../../features/admin/domain/admin_repository.dart';
 import '../../features/activity/data/firebase_notification_repository.dart';
 import '../../features/activity/domain/notification_repository.dart';
 import '../../features/ai/data/fake_ai_repository.dart';
@@ -50,6 +53,8 @@ import '../../features/verification/data/firebase_verification_repository.dart';
 import '../../features/verification/domain/verification_repository.dart';
 import '../ai/groq_client.dart';
 import '../firebase/firebase_providers.dart';
+import '../foto/penyimpan_foto.dart';
+import '../foto/penyimpan_foto_firestore.dart';
 import '../firebase/kejadian_writer.dart';
 import '../firebase/public_user_cache.dart';
 import '../storage/session_storage.dart';
@@ -74,6 +79,7 @@ enum FiturData {
   pesan,
   laporan,
   bantuan,
+  foto,
   ai,
 }
 
@@ -91,6 +97,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.notifikasi,
   FiturData.laporan,
   FiturData.bantuan,
+  FiturData.foto,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -135,6 +142,32 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
       notifications: ref.watch(fakeNotificationStoreProvider),
     ),
     firebase: () => FirebaseVerificationRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      foto: ref.watch(penyimpanFotoProvider),
+    ),
+  ),
+);
+
+/// Peninjauan KTM di aplikasi (B7a), bagian dari verifikasi.
+final adminRepositoryProvider = Provider<AdminRepository>(
+  (ref) => _pilih<AdminRepository>(
+    FiturData.verifikasi,
+    fake: () => FakeAdminRepository(
+      accounts: ref.watch(fakeAccountStoreProvider),
+      notifications: ref.watch(fakeNotificationStoreProvider),
+    ),
+    firebase: () => FirebaseAdminRepository(db: ref.watch(firestoreProvider)),
+  ),
+);
+
+/// Foto barang, checklist, pesan, laporan, dan KTM (B7a: base64 di
+/// Firestore; data contoh: di memori).
+final penyimpanFotoProvider = Provider<PenyimpanFoto>(
+  (ref) => _pilih<PenyimpanFoto>(
+    FiturData.foto,
+    fake: PenyimpanFotoSimulasi.new,
+    firebase: () => PenyimpanFotoFirestore(
       auth: ref.watch(firebaseAuthProvider),
       db: ref.watch(firestoreProvider),
     ),

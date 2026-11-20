@@ -37,6 +37,9 @@ abstract final class AppRoutes {
   static const hapusAkun = '/profil/hapus-akun';
   static const favoritku = '/profil/favorit';
 
+  /// Peninjauan KTM (hanya akun admin; halaman menolak akun lain).
+  static const adminKtm = '/admin/ktm';
+
   // Laporan (M10)
   static const laporanku = '/laporan';
   static const laporanBaruPath = '/laporan/baru';

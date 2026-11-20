@@ -8,13 +8,14 @@ import '../../auth/domain/user.dart';
 import '../domain/verification_repository.dart';
 
 /// Pengajuan KTM: `verifikasi/{uid}` + `users/{uid}.statusVerifikasi`.
-/// Admin meninjau lewat Firebase Console (docs/firebase/admin.md).
+/// Foto KTM & selfie lewat [PenyimpanFoto] (privat). Admin meninjau lewat
+/// halaman Admin KTM atau Firebase Console (docs/firebase/admin.md).
 class FirebaseVerificationRepository implements VerificationRepository {
   FirebaseVerificationRepository({
     required this._auth,
     required this._db,
-    this._foto = const PenyimpanFotoSimulasi(),
-  });
+    PenyimpanFoto? foto,
+  }) : _foto = foto ?? PenyimpanFotoSimulasi();
 
   static const emailBelumMessage = 'Verifikasi email kampusmu dulu, ya.';
   static const lewatConsoleMessage = 'Disetujui admin lewat Firebase Console';
@@ -46,12 +47,19 @@ class FirebaseVerificationRepository implements VerificationRepository {
         sekarang == StatusVerifikasi.menunggu) {
       return sekarang;
     }
-    final ktm = await _foto.simpanKtm(ktmPhoto, uid: uid, jenis: 'ktm');
-    final selfie = await _foto.simpanKtm(
-      selfiePhoto,
-      uid: uid,
-      jenis: 'selfie',
-    );
+    Future<String> unggah(VerificationPhoto p, TujuanFoto tujuan) async {
+      try {
+        return await _foto.unggah(
+          FotoDipilih(sumber: p.source, bytes: p.bytes),
+          tujuan: tujuan,
+        );
+      } on FotoException catch (e) {
+        throw VerificationException(e.message);
+      }
+    }
+
+    final ktm = await unggah(ktmPhoto, TujuanFoto.ktm);
+    final selfie = await unggah(selfiePhoto, TujuanFoto.selfie);
     final batch = _db.batch()
       ..set(_db.doc('verifikasi/$uid'), {
         'ktmPath': ktm,

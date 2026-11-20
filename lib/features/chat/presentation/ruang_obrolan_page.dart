@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_daftar_berhalaman.dart';
+import '../../../core/foto/ambil_foto.dart';
+import '../../../core/foto/penyimpan_foto.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -168,7 +170,15 @@ class _RuangObrolanPageState extends ConsumerState<RuangObrolanPage> {
       case 'cod':
         await _usulCod(v);
       case 'foto':
-        await _kirim(TipePesan.foto, 'Foto');
+        final hasil = await pilihDanUnggahFoto(
+          context,
+          ref,
+          judul: 'Kirim foto',
+          tujuan: TujuanFoto.pesan,
+        );
+        if (hasil case FotoTerunggah(ref: final foto)) {
+          await _kirim(TipePesan.foto, 'Foto', payload: {'foto': foto});
+        }
     }
   }
 
