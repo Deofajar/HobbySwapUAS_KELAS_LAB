@@ -261,7 +261,9 @@ npm --prefix tool/rules-test test
 flutter test integration_test -d emulator-5554 --dart-define=USE_EMULATOR=true
 ```
 
-- Proyek emulator bernama `demo-hobbyswap`: tidak butuh akun Google dan tidak bisa menyentuh proyek sungguhan. `lib/firebase_options.dart` saat ini juga berisi proyek demo itu; ganti dengan `flutterfire configure --project=<PROJECT_ID> --platforms=android` setelah proyek dibuat.
+- Proyek sungguhan: **`hobbyswap-44cc9`** (`lib/firebase_options.dart`, alias `prod` di `.firebaserc`). Dengan `--dart-define=USE_EMULATOR=true`, aplikasi dan tes memakai proyek emulator `demo-hobbyswap` (lihat `lib/core/firebase/bootstrap.dart`), jadi pengembangan dan tes tidak pernah menulis ke proyek sungguhan. Plugin Gradle `google-services` sengaja tidak dipakai: Firebase diinisialisasi dari Dart, dan bila `flutterfire configure` dijalankan ulang, hapus lagi baris plugin yang ditambahkannya di `android/`.
+- Deploy rules dan indeks ke proyek sungguhan: `toolules-test
+ode_modules.binirebase.cmd deploy --only firestore:rules,firestore:indexes --project prod`. Menjalankan aplikasi terhadap proyek sungguhan: `flutter run --dart-define=USE_FAKE_DATA=false` (tanpa `USE_EMULATOR`).
 - Sudah tersambung Firebase: **akun dan verifikasi KTM (B1)**. Masuk memakai email kampus (bukan NIM). Akun baru wajib memverifikasi email sebelum mengirim KTM; di emulator tautannya ada di Emulator UI → Authentication. Lupa password memakai halaman reset bawaan Firebase. KTM ditinjau admin lewat Console: lihat [`docs/firebase/admin.md`](docs/firebase/admin.md).
 - **Barang (B2a)** juga sudah di Firestore: Beranda, pencarian, filter, detail, dan Barang Saya. Pencarian mencari awalan kata di judul (kata pertama di server, kata berikutnya, lokasi, dan kategori disaring di klien). Sejak B3a, barang baru juga bisa diajukan sewanya.
 - **Favorit (B2b)** tersimpan di `users/{uid}/favorit`, jadi tetap ada setelah aplikasi dibuka ulang atau pindah HP. `test/core/firebase/indeks_firestore_test.dart` memastikan setiap query barang punya indeks di `firestore.indexes.json` (emulator tidak memeriksa indeks).

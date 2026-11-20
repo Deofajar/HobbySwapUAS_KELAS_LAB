@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-hobbyswap"
+    "default": "demo-hobbyswap",
+    "prod": "hobbyswap-44cc9"
   }
 }

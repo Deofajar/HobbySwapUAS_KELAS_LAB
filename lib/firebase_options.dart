@@ -1,22 +1,21 @@
-// Sementara: konfigurasi proyek DEMO khusus Firebase Emulator.
+// Konfigurasi proyek Firebase HobbySwap (hobbyswap-44cc9), hasil:
 //
-// Belum ada proyek Firebase sungguhan. Setelah proyek dibuat, ganti file ini
-// dengan hasil:
+//   flutterfire configure --project=hobbyswap-44cc9 --platforms=android
 //
-//   flutterfire configure --project=<PROJECT_ID> --platforms=android
-//
-// Isi file hasil flutterfire boleh di-commit: itu identitas proyek, bukan
+// Boleh di-commit: ini identitas proyek yang memang ikut di setiap APK, bukan
 // rahasia (keamanan dijaga firestore.rules). Lihat README "Backend Firebase".
+// Dengan --dart-define=USE_EMULATOR=true, bootstrap.dart mengganti projectId
+// dengan proyek demo emulator, jadi tes tidak pernah menyentuh proyek ini.
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform => android;
 
-  /// Proyek `demo-*` hanya bisa dipakai dengan emulator.
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'demo-api-key',
-    appId: '1:000000000000:android:0000000000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'demo-hobbyswap',
+    apiKey: 'AIzaSyBtlWOLOssR2qvBmKdGDq2sROrUdrUctVI',
+    appId: '1:303183672543:android:8086f16b30d04e76f4e56a',
+    messagingSenderId: '303183672543',
+    projectId: 'hobbyswap-44cc9',
+    storageBucket: 'hobbyswap-44cc9.firebasestorage.app',
   );
 }

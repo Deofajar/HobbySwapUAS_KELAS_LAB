@@ -17,9 +17,16 @@ const hostEmulator = String.fromEnvironment(
 const portAuthEmulator = 9099;
 const portFirestoreEmulator = 8080;
 
+/// Proyek emulator. Awalan `demo-` menjamin SDK tidak pernah menghubungi
+/// proyek sungguhan; sama dengan .firebaserc dan tool/seed.
+const proyekEmulator = 'demo-hobbyswap';
+
 /// Dipanggil sekali di `main()` saat aplikasi memakai Firebase.
 Future<void> siapkanFirebase() async {
-  final options = DefaultFirebaseOptions.currentPlatform;
+  final asli = DefaultFirebaseOptions.currentPlatform;
+  final options = pakaiEmulator
+      ? asli.copyWith(projectId: proyekEmulator)
+      : asli;
   if (options.projectId.startsWith('demo-') && !pakaiEmulator) {
     throw StateError(
       'Proyek ${options.projectId} hanya untuk emulator. Jalankan dengan '
