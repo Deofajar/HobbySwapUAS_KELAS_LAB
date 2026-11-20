@@ -155,6 +155,11 @@ function petakan(data) {
   });
   jadwal.set('itm-dihapus', { ownerId: 'usr-001', hari: {}, blokir: {}, oleh: null, diperbarui: sekarang });
 
+  // B2b: favorit Gregorian (terbaru dulu: itm-004, itm-001). Barang yang sudah
+  // dihapus tetap ada di favorit, tapi tidak tampil di Favoritku.
+  [['itm-dihapus', 3], ['itm-001', 2], ['itm-004', 1]].forEach(([id, jamLalu]) =>
+    tulis(`users/usr-001/favorit/${id}`, { ditandaiPada: Timestamp.fromMillis(Date.now() - jamLalu * JAM) }));
+
   // Sewa
   const sewaById = new Map();
   for (const s of data.sewa) {

@@ -13,6 +13,7 @@ import '../domain/item_repository.dart';
 import '../domain/kategori.dart';
 import 'firebase_item_mapper.dart';
 import 'kata_kunci.dart';
+import 'query_barang.dart';
 
 /// [ItemRepository] di Cloud Firestore (`items` + `jadwal`). Query mengikuti
 /// tabel "Query per method repository" di docs/firebase/model-firestore.md;
@@ -51,30 +52,8 @@ class FirebaseItemRepository implements ItemRepository {
   Future<T> _jalan<T>(Future<T> Function() aksi) =>
       lewatFirebase(aksi, ItemException.new);
 
-  Future<List<ItemListing>> _listings(Iterable<DokJson> docs) async {
-    final ada = [
-      for (final d in docs)
-        if (d.data() != null) d,
-    ];
-    final owners = await _users.ambil(
-      ada.map((d) => d.data()!['ownerId'] as String? ?? ''),
-    );
-    return [
-      for (final d in ada)
-        if (owners[d.data()!['ownerId']] case final owner?)
-          _listing(d.id, d.data()!, owner),
-    ];
-  }
-
-  ItemListing _listing(String id, Map<String, dynamic> d, PublicUser owner) {
-    final s = statusDariFirestore(d);
-    return ItemListing(
-      item: itemDariFirestore(id, d),
-      owner: owner,
-      status: s.status,
-      disewaSampai: s.sampai,
-    );
-  }
+  Future<List<ItemListing>> _listings(Iterable<DokJson> docs) =>
+      listingDariDokumen(_users, docs);
 
   /// Mengisi satu halaman sampai [limit] item yang lolos [cocok], dengan
   /// paling banyak [_maksPutaran] halaman mentah. Barang terhapus tidak
@@ -114,18 +93,24 @@ class FirebaseItemRepository implements ItemRepository {
     int limit = ukuranHalamanBawaan,
   }) => _jalan(() async {
     final viewer = _viewer;
-    QueryJson q = _items.where('aktif', isEqualTo: true);
-    if (kategori != null) q = q.where('kategori', isEqualTo: kategori.name);
-    if (hanyaBarter) q = q.where('bisaBarter', isEqualTo: true);
-    if (tokenPencarian(query) case final token?) {
+    final r = rencanaQueryBarang(
+      query: query,
+      kategori: kategori,
+      sort: sort,
+      hargaMaks: hargaMaks,
+      hanyaBarter: hanyaBarter,
+    );
+    QueryJson q = _items;
+    for (final e in r.sama.entries) {
+      q = q.where(e.key, isEqualTo: e.value);
+    }
+    if (r.berisi case final token?) {
       q = q.where('kataKunci', arrayContains: token);
     }
-    if (hargaMaks != null) {
-      q = q.where('hargaPerHari', isLessThanOrEqualTo: hargaMaks);
+    if (r.hargaMaks case final maks?) {
+      q = q.where('hargaPerHari', isLessThanOrEqualTo: maks);
     }
-    q = sort == ItemSort.termurah
-        ? q.orderBy('hargaPerHari')
-        : q.orderBy('jumlahDisewa', descending: true);
+    q = q.orderBy(r.urut, descending: r.turun);
 
     final halaman = await _isiHalaman(
       q,
@@ -250,4 +235,35 @@ class FirebaseItemRepository implements ItemRepository {
       'aktif': false,
     });
   });
+}
+
+/// Dokumen `items` → [ItemListing] beserta pemiliknya (lewat
+/// [PublicUserCache]). Dokumen yang tidak ada atau pemiliknya tidak ada
+/// dilewati; urutan [docs] dipertahankan. Dipakai juga oleh favorit.
+Future<List<ItemListing>> listingDariDokumen(
+  PublicUserCache users,
+  Iterable<DokJson> docs,
+) async {
+  final ada = [
+    for (final d in docs)
+      if (d.data() != null) d,
+  ];
+  final owners = await users.ambil(
+    ada.map((d) => d.data()!['ownerId'] as String? ?? ''),
+  );
+  return [
+    for (final d in ada)
+      if (owners[d.data()!['ownerId']] case final owner?)
+        _listing(d.id, d.data()!, owner),
+  ];
+}
+
+ItemListing _listing(String id, Map<String, dynamic> d, PublicUser owner) {
+  final s = statusDariFirestore(d);
+  return ItemListing(
+    item: itemDariFirestore(id, d),
+    owner: owner,
+    status: s.status,
+    disewaSampai: s.sampai,
+  );
 }

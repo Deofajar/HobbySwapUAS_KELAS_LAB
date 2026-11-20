@@ -22,6 +22,7 @@ import '../../features/chat/data/chat_providers.dart';
 import '../../features/chat/data/fake_chat_repository.dart';
 import '../../features/chat/domain/chat_repository.dart';
 import '../../features/favorit/data/fake_favorite_repository.dart';
+import '../../features/favorit/data/firebase_favorite_repository.dart';
 import '../../features/favorit/domain/favorite_repository.dart';
 import '../../features/handover/data/checklist_providers.dart';
 import '../../features/handover/data/fake_checklist_repository.dart';
@@ -74,6 +75,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.auth,
   FiturData.verifikasi,
   FiturData.barang,
+  FiturData.favorit,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -221,6 +223,11 @@ final favoriteRepositoryProvider = Provider<FavoriteRepository>(
       store: ref.watch(fakeFavoriteStoreProvider),
       storage: ref.watch(sessionStorageProvider),
       items: ref.watch(itemRepositoryProvider),
+    ),
+    firebase: () => FirebaseFavoriteRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
     ),
   ),
 );
