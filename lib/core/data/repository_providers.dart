@@ -21,6 +21,7 @@ import '../../features/booking/data/firebase_booking_repository.dart';
 import '../../features/booking/domain/booking_repository.dart';
 import '../../features/chat/data/chat_providers.dart';
 import '../../features/chat/data/fake_chat_repository.dart';
+import '../../features/chat/data/firebase_chat_repository.dart';
 import '../../features/chat/domain/chat_repository.dart';
 import '../../features/favorit/data/fake_favorite_repository.dart';
 import '../../features/favorit/data/firebase_favorite_repository.dart';
@@ -83,6 +84,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.sewa,
   FiturData.checklist,
   FiturData.ulasan,
+  FiturData.pesan,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -239,6 +241,11 @@ final chatRepositoryProvider = Provider<ChatRepository>(
       ref.onDispose(repo.dispose);
       return repo;
     },
+    firebase: () => FirebaseChatRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
+    ),
   ),
 );
 
