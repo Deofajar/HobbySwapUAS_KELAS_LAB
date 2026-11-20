@@ -141,6 +141,20 @@ function petakan(data) {
     });
   });
 
+  // B2a: barang yang sudah dihapus lunak milik Gregorian. Tidak boleh muncul
+  // di Beranda, pencarian, maupun Barang Saya.
+  tulis('items/itm-dihapus', {
+    ...dok.get(`items/${data.barang[0].id}`),
+    ownerId: 'usr-001',
+    judul: 'Sony A6400 lama (sudah dihapus)',
+    kataKunci: kataKunci('Sony A6400 lama (sudah dihapus)'),
+    aktif: false,
+    jumlahDisewa: 0,
+    dibuatPada: Timestamp.fromMillis(Date.now() - 200 * HARI),
+    dihapusPada: Timestamp.fromMillis(Date.now() - 100 * HARI),
+  });
+  jadwal.set('itm-dihapus', { ownerId: 'usr-001', hari: {}, blokir: {}, oleh: null, diperbarui: sekarang });
+
   // Sewa
   const sewaById = new Map();
   for (const s of data.sewa) {

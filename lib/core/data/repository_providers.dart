@@ -27,6 +27,7 @@ import '../../features/handover/data/checklist_providers.dart';
 import '../../features/handover/data/fake_checklist_repository.dart';
 import '../../features/handover/domain/checklist_repository.dart';
 import '../../features/item/data/fake_item_repository.dart';
+import '../../features/item/data/firebase_item_repository.dart';
 import '../../features/item/domain/item_repository.dart';
 import '../../features/laporan/data/fake_laporan_repository.dart';
 import '../../features/laporan/domain/laporan_repository.dart';
@@ -41,6 +42,7 @@ import '../../features/verification/data/firebase_verification_repository.dart';
 import '../../features/verification/domain/verification_repository.dart';
 import '../ai/groq_client.dart';
 import '../firebase/firebase_providers.dart';
+import '../firebase/public_user_cache.dart';
 import '../storage/session_storage.dart';
 import '../utils/clock.dart';
 
@@ -68,7 +70,11 @@ enum FiturData {
 
 /// Fitur yang sudah punya implementasi Firebase. Setiap milestone menambahkan
 /// fiturnya sendiri di sini dan mengisi `firebase:` di provider-nya.
-const fiturSiapFirebase = <FiturData>{FiturData.auth, FiturData.verifikasi};
+const fiturSiapFirebase = <FiturData>{
+  FiturData.auth,
+  FiturData.verifikasi,
+  FiturData.barang,
+};
 
 /// Fitur [f] memakai Firebase saat ini.
 bool pakaiFirebase(FiturData f) =>
@@ -127,6 +133,11 @@ final itemRepositoryProvider = Provider<ItemRepository>(
       items: ref.watch(fakeItemStoreProvider),
       bookings: ref.watch(fakeBookingStoreProvider),
       now: ref.watch(clockProvider),
+    ),
+    firebase: () => FirebaseItemRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      users: ref.watch(publicUserCacheProvider),
     ),
   ),
 );

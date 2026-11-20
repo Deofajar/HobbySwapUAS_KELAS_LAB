@@ -27,8 +27,7 @@ class FakeItemRepository implements ItemRepository {
         _bookings = bookings ?? FakeBookingStore(const []),
         _now = now ?? DateTime.now;
 
-  static const sewaAktifMessage =
-      'Masih ada sewa atau barter aktif untuk barang ini';
+  static const sewaAktifMessage = ItemException.sewaAktif;
 
   final SessionStorage _storage;
   final FakeAccountStore _accounts;
@@ -68,9 +67,9 @@ class FakeItemRepository implements ItemRepository {
 
   Item _ownedItem(String id) {
     final item = _store.byId(id);
-    if (item == null) throw const ItemException('Barang ini sudah tidak ada.');
+    if (item == null) throw const ItemException(ItemException.tidakAda);
     if (item.ownerId != _owner().id) {
-      throw const ItemException('Kamu hanya bisa mengubah barangmu sendiri.');
+      throw const ItemException(ItemException.bukanMilik);
     }
     return item;
   }

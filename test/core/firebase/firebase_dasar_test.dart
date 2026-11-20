@@ -185,8 +185,12 @@ void main() {
     });
   });
 
-  test('B1: akun & verifikasi siap Firebase, bawaan tetap data contoh', () {
-    expect(fiturSiapFirebase, {FiturData.auth, FiturData.verifikasi});
+  test('B2a: akun, verifikasi, barang siap Firebase; bawaan data contoh', () {
+    expect(fiturSiapFirebase, {
+      FiturData.auth,
+      FiturData.verifikasi,
+      FiturData.barang,
+    });
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);
     }

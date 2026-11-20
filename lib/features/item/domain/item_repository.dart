@@ -6,6 +6,10 @@ import 'kategori.dart';
 class ItemException implements Exception {
   const ItemException(this.message);
 
+  static const tidakAda = 'Barang ini sudah tidak ada.';
+  static const bukanMilik = 'Kamu hanya bisa mengubah barangmu sendiri.';
+  static const sewaAktif = 'Masih ada sewa atau barter aktif untuk barang ini';
+
   final String message;
 
   @override
