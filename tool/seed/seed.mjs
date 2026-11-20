@@ -235,36 +235,35 @@ function petakan(data) {
       }
     }
   }
-  // B3a: pengajuan Gregorian yang tidak dijawab sampai tanggal mulainya lewat.
-  // Saat Sewaan Saya / Pengajuan Masuk dibuka, aplikasi menutupnya sebagai
-  // "Kedaluwarsa".
-  {
-    const item = barangById.get('itm-002');
-    const kemarin = new Date(Date.now() + 7 * JAM - HARI).toISOString().slice(0, 10);
-    const hari = daftarHari(kemarin, kemarin);
-    tulis('bookings/bkg-kedaluwarsa', {
-      ...sewaById.values().next().value,
-      itemId: 'itm-002',
-      penyewaId: 'usr-001',
+
+  // Pengajuan contoh untuk sesi backend, relatif terhadap hari ini (WIB).
+  const tglWib = (n) => new Date(Date.now() + 7 * JAM + n * HARI).toISOString().slice(0, 10);
+  function pengajuan(id, { itemId, penyewaId, mulai, lama, status = 'menunggu', pesan = null, dibuatJamLalu = 72 }) {
+    const item = barangById.get(itemId);
+    const hari = daftarHari(tglWib(mulai), tglWib(mulai + lama - 1));
+    const disetujui = status === 'disetujui';
+    tulis(`bookings/${id}`, {
+      itemId,
+      penyewaId,
       pemilikId: item.ownerId,
-      pihak: ['usr-001', item.ownerId],
+      pihak: [penyewaId, item.ownerId],
       jenis: 'sewa',
-      mulai: kemarin,
-      kembali: kemarin,
-      mulaiTs: waktuWib(`${kemarin}T00:00:00`),
-      kembaliTs: waktuWib(`${kemarin}T00:00:00`),
-      lama: 1,
+      mulai: hari[0],
+      kembali: hari[hari.length - 1],
+      mulaiTs: waktuWib(`${hari[0]}T00:00:00`),
+      kembaliTs: waktuWib(`${hari[hari.length - 1]}T00:00:00`),
+      lama: hari.length,
       hari,
       hargaPerHariSnapshot: item.hargaPerHari,
-      totalHarga: item.hargaPerHari,
-      status: 'menunggu',
-      pesan: 'Masih bisa disewa untuk kemarin?',
-      dibuatPada: Timestamp.fromMillis(Date.now() - 3 * HARI),
+      totalHarga: item.hargaPerHari * hari.length,
+      status,
+      pesan,
+      dibuatPada: Timestamp.fromMillis(Date.now() - dibuatJamLalu * JAM),
       alasanTolak: null,
       statusBayar: 'belum',
       metodeBayar: null,
       dibayarPada: null,
-      dendaPerHariSnapshot: 0,
+      dendaPerHariSnapshot: disetujui ? item.dendaPerHari : 0,
       dendaTerlambat: 0,
       dibatalkanOleh: null,
       alasanBatal: null,
@@ -272,13 +271,37 @@ function petakan(data) {
       perluTanggapanPengaju: false,
       dendaTawaranPerHariSnapshot: 0,
       dendaTawaran: 0,
-      disetujuiPada: null,
+      disetujuiPada: disetujui ? Timestamp.fromMillis(Date.now() - JAM) : null,
       ditolakPada: null,
       dibatalkanPada: null,
       berlangsungPada: null,
       selesaiPada: null,
     });
+    if (disetujui) {
+      const j = jadwal.get(itemId);
+      for (const h of hari) j.hari[h] = id;
+      j.oleh = id;
+    }
   }
+
+  // B3a: pengajuan Gregorian yang tidak dijawab sampai tanggal mulainya lewat.
+  // Saat Sewaan Saya / Pengajuan Masuk dibuka, aplikasi menutupnya sebagai
+  // "Kedaluwarsa".
+  pengajuan('bkg-kedaluwarsa', {
+    itemId: 'itm-002', penyewaId: 'usr-001', mulai: -1, lama: 1, pesan: 'Masih bisa disewa untuk kemarin?',
+  });
+  // B3b: dua pengajuan bertumpuk untuk barang Gregorian (itm-014). Menyetujui
+  // salah satunya menolak yang lain secara otomatis.
+  pengajuan('bkg-tumpuk-1', {
+    itemId: 'itm-014', penyewaId: 'usr-003', mulai: 20, lama: 2, pesan: 'Buat naik gunung akhir bulan.', dibuatJamLalu: 5,
+  });
+  pengajuan('bkg-tumpuk-2', {
+    itemId: 'itm-014', penyewaId: 'usr-005', mulai: 21, lama: 2, dibuatJamLalu: 4,
+  });
+  // B3b: auto-tolak susulan. Tanggalnya sudah terkunci sewa lain yang
+  // disetujui, jadi ditolak otomatis saat Gregorian membuka Pengajuan Masuk.
+  pengajuan('bkg-terkunci', { itemId: 'itm-014', penyewaId: 'usr-004', mulai: 30, lama: 2, status: 'disetujui', dibuatJamLalu: 10 });
+  pengajuan('bkg-susulan', { itemId: 'itm-014', penyewaId: 'usr-003', mulai: 31, lama: 1, dibuatJamLalu: 3 });
   for (const [id, j] of jadwal) tulis(`jadwal/${id}`, j);
 
   // Checklist: itemId selalu terisi; peran per barang.

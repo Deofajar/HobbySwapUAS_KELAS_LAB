@@ -209,17 +209,16 @@ class FakeBookingRepository implements BookingRepository {
     final booking = _bookings.byId(bookingId);
     final item = booking == null ? null : _items.byId(booking.itemId);
     if (booking == null || item == null) {
-      throw const BookingException('Pengajuan ini sudah tidak ada.');
+      throw const BookingException(BookingException.pengajuanTidakAda);
     }
     if (item.ownerId != _storage.sessionUserId) {
-      throw const BookingException('Ini bukan pengajuan untuk barangmu.');
+      throw const BookingException(BookingException.bukanPengajuanMu);
     }
     if (booking.status != StatusBooking.menunggu) {
-      throw const BookingException('Pengajuan ini sudah diproses.');
+      throw const BookingException(BookingException.sudahDiproses);
     }
     if (booking.perluTanggapanPengaju) {
-      throw const BookingException(
-          'Menunggu tanggapan pengaju atas barang yang kamu minta.');
+      throw const BookingException(BookingException.menungguPengaju);
     }
     return (booking, item);
   }
@@ -301,7 +300,7 @@ class FakeBookingRepository implements BookingRepository {
     final (booking, item) = _pendingOwned(bookingId);
     final teks = alasan.trim();
     if (teks.isEmpty) {
-      throw const BookingException('Tulis alasan penolakannya dulu, ya.');
+      throw const BookingException(BookingException.alasanTolakKosong);
     }
     _bookings.update(
         booking.copyWith(status: StatusBooking.ditolak, alasanTolak: teks));
@@ -321,11 +320,10 @@ class FakeBookingRepository implements BookingRepository {
     await Future<void>.delayed(delay);
     final booking = _bookings.byId(bookingId);
     if (booking == null || booking.penyewaId != _storage.sessionUserId) {
-      throw const BookingException('Pengajuan ini tidak ditemukan.');
+      throw const BookingException(BookingException.pengajuanTidakDitemukan);
     }
     if (booking.status != StatusBooking.menunggu) {
-      throw const BookingException(
-          'Pengajuan ini sudah dijawab pemilik, jadi tidak bisa dibatalkan.');
+      throw const BookingException(BookingException.sudahDijawab);
     }
     _bookings.update(booking.copyWith(status: StatusBooking.dibatalkan));
   }

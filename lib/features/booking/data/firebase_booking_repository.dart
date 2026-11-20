@@ -178,48 +178,118 @@ class FirebaseBookingRepository implements BookingRepository {
       limit: limit,
       dokumen: _bookings.doc,
     );
-    final docs = await _tutupKedaluwarsa(halaman.items);
-    return Page(items: await _details(docs), nextCursor: halaman.nextCursor);
+    final rapi = await _rapikan(
+      halaman.items,
+      pemilik: pihak == 'pemilikId' ? userId : null,
+    );
+    final details = await _details(rapi.docs);
+    // Jarang terjadi; ditunggu supaya tetap tertulis atas nama pemilik.
+    await Future.wait([
+      for (final d in details)
+        if (rapi.autoTolak.contains(d.booking.id)) _kabarTolakOtomatis(d),
+    ]);
+    return Page(items: details, nextCursor: halaman.nextCursor);
   });
 
-  /// Pengajuan menunggu yang tanggal mulainya sudah lewat ditutup sebagai
-  /// ditolak ("Kedaluwarsa"). Mengembalikan data yang sudah diperbarui.
-  Future<List<(String, Map<String, dynamic>)>> _tutupKedaluwarsa(
-    List<DokQuery> docs,
-  ) async {
+  /// Menutup pengajuan yang tidak mungkin lagi disetujui, saat daftar dimuat:
+  /// - tanggal mulai sudah lewat → ditolak "Kedaluwarsa" (kedua pihak);
+  /// - [pemilik] saja: hari pengajuan sudah terkunci sewa lain di
+  ///   `jadwal.hari` → ditolak otomatis (auto-tolak susulan, mis. pengajuan
+  ///   yang masuk setelah approve, atau yang tak terbaca saat approve barter).
+  /// Mengembalikan data yang sudah diperbarui dan id yang ditolak otomatis.
+  Future<({List<(String, Map<String, dynamic>)> docs, Set<String> autoTolak})>
+  _rapikan(List<DokQuery> docs, {String? pemilik}) async {
+    final asli = [for (final d in docs) (d.id, d.data())];
     final hariIni = _hariIni;
-    final lewat = docs.where((d) => sudahKedaluwarsa(d.data(), hariIni));
-    if (lewat.isNotEmpty) {
-      final batch = _db.batch();
-      for (final d in lewat) {
+    final alasan = <String, String>{
+      for (final d in docs)
+        if (sudahKedaluwarsa(d.data(), hariIni))
+          d.id: BookingException.kedaluwarsa,
+    };
+    if (pemilik != null) {
+      final calon = [
+        for (final d in docs)
+          if (!alasan.containsKey(d.id) &&
+              d.data()['pemilikId'] == pemilik &&
+              bisaDitolakPemilik(d.data()))
+            d,
+      ];
+      final jadwal = await _jadwal({
+        for (final d in calon) ..._idBarang(d.data()),
+      });
+      for (final d in calon) {
+        final hari = hariSewa(d.data());
+        final bentrok = _idBarang(d.data()).any(
+          (id) => bentrokJadwal(hari, jadwal[id], d.id, denganBlokir: false),
+        );
+        if (bentrok) alasan[d.id] = BookingException.autoTolak;
+      }
+    }
+    if (alasan.isEmpty) return (docs: asli, autoTolak: const <String>{});
+
+    final batch = _db.batch();
+    for (final d in docs) {
+      if (alasan[d.id] case final a?) {
         batch.update(d.reference, {
           'status': StatusBooking.ditolak.name,
-          'alasanTolak': BookingException.kedaluwarsa,
+          'alasanTolak': a,
           'ditolakPada': FieldValue.serverTimestamp(),
         });
       }
-      try {
-        await batch.commit();
-      } on FirebaseException catch (e) {
-        // Tetap tampilkan daftar; dicoba lagi saat daftar dimuat ulang.
-        debugPrint('Gagal menutup pengajuan kedaluwarsa: ${e.code}');
-        return [for (final d in docs) (d.id, d.data())];
-      }
     }
-    return [
-      for (final d in docs)
-        (
-          d.id,
-          sudahKedaluwarsa(d.data(), hariIni)
-              ? {
-                  ...d.data(),
-                  'status': StatusBooking.ditolak.name,
-                  'alasanTolak': BookingException.kedaluwarsa,
-                }
-              : d.data(),
-        ),
-    ];
+    try {
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      // Tetap tampilkan daftar; dicoba lagi saat daftar dimuat ulang.
+      debugPrint('Gagal menutup pengajuan lama: ${e.code}');
+      return (docs: asli, autoTolak: const <String>{});
+    }
+    return (
+      docs: [
+        for (final (id, d) in asli)
+          (
+            id,
+            alasan.containsKey(id)
+                ? {
+                    ...d,
+                    'status': StatusBooking.ditolak.name,
+                    'alasanTolak': alasan[id],
+                  }
+                : d,
+          ),
+      ],
+      autoTolak: {
+        for (final e in alasan.entries)
+          if (e.value == BookingException.autoTolak) e.key,
+      },
+    );
   }
+
+  List<String> _idBarang(Map<String, dynamic> d) => [
+    d['itemId'] as String,
+    if (d['itemTawaranId'] case final String t) t,
+  ];
+
+  Future<Map<String, Map<String, dynamic>?>> _jadwal(Set<String> ids) async {
+    final snaps = await Future.wait([
+      for (final id in ids) _db.doc('jadwal/$id').get(),
+    ]);
+    return {for (final s in snaps) s.id: s.data()};
+  }
+
+  /// Notifikasi + pesan sistem untuk pengajuan yang ditolak otomatis oleh
+  /// pemilik yang sedang masuk.
+  Future<void> _kabarTolakOtomatis(BookingDetail d) => _kejadian.catat(
+    pemicuId: d.pemilik.id,
+    lawanId: d.booking.penyewaId,
+    itemId: d.booking.itemId,
+    bookingId: d.booking.id,
+    kejadian: KejadianSewa.ditolak,
+    tipe: TipeNotifikasi.pengajuanDitolak,
+    judul: 'Pengajuanmu ditolak',
+    isi: '${d.item.judul}: tanggalnya sudah diambil orang lain.',
+    tautan: '/sewaan?tab=riwayat',
+  );
 
   /// Sewa → [BookingDetail]: barang (termasuk yang sudah dihapus, untuk
   /// riwayat) lewat `whereIn`, kedua pihak lewat [PublicUserCache].
@@ -243,9 +313,7 @@ class FirebaseBookingRepository implements BookingRepository {
       _ambilItems(itemIds),
       _users.ambil(userIds),
     ).wait;
-    return [
-      for (final (id, d) in docs) ?_detail(id, d, items, users),
-    ];
+    return [for (final (id, d) in docs) ?_detail(id, d, items, users)];
   }
 
   BookingDetail? _detail(
@@ -302,17 +370,244 @@ class FirebaseBookingRepository implements BookingRepository {
   Future<List<RentangTanggal>> blockedDates(String itemId) =>
       _jalan(() => bacaJadwal(_db, [itemId]));
 
-  // ------------------------------------------------- B3b, B3c, B6a
+  // ---------------------------------------------------------------- B3b
+
+  /// Pengajuan menunggu untuk barang milik [uid] yang boleh dijawab pemilik.
+  void _periksaPengajuanMasuk(Map<String, dynamic>? d, String uid) {
+    if (d == null) {
+      throw const BookingException(BookingException.pengajuanTidakAda);
+    }
+    if (d['pemilikId'] != uid) {
+      throw const BookingException(BookingException.bukanPengajuanMu);
+    }
+    if (d['status'] != StatusBooking.menunggu.name) {
+      throw const BookingException(BookingException.sudahDiproses);
+    }
+    if (d['perluTanggapanPengaju'] == true) {
+      throw const BookingException(BookingException.menungguPengaju);
+    }
+  }
+
+  /// Pola "Auto-tolak saat menyetujui" (docs/firebase/aturan-firestore.md):
+  /// query calon di luar transaksi, lalu di dalam transaksi semua baca
+  /// dulu (sewa, jadwal, barang, calon), periksa, baru tulis: kunci jadwal,
+  /// status + snapshot denda, dan tolak calon yang bertumpuk.
+  @override
+  Future<int> approve(String bookingId) => _jalan(() async {
+    final uid = _uid();
+    final ref = _bookings.doc(bookingId);
+    final awal = (await ref.get()).data();
+    _periksaPengajuanMasuk(awal, uid);
+    final itemIds = _idBarang(awal!);
+
+    // Calon yang mungkin bertumpuk DAN boleh dibaca saya (rules baca sewa).
+    final calonSnap = await Future.wait([
+      for (final id in itemIds) ...[
+        // Pengajuan lain ke barang milik saya.
+        _bookings
+            .where('itemId', isEqualTo: id)
+            .where('pemilikId', isEqualTo: uid)
+            .where('status', isEqualTo: StatusBooking.menunggu.name)
+            .get(),
+        // Tawaran barter saya sendiri yang memakai barang ini.
+        _bookings
+            .where('itemTawaranId', isEqualTo: id)
+            .where('penyewaId', isEqualTo: uid)
+            .where('status', isEqualTo: StatusBooking.menunggu.name)
+            .get(),
+      ],
+    ]);
+    final calon = {
+      for (final s in calonSnap)
+        for (final d in s.docs)
+          if (d.id != bookingId) d.id: d.reference,
+    };
+
+    final hasil = await _db.runTransaction((tx) async {
+      // 1. Semua baca dulu.
+      final b = (await tx.get(ref)).data();
+      final jadwal = {
+        for (final id in itemIds)
+          id: (await tx.get(_db.doc('jadwal/$id'))).data(),
+      };
+      final items = {
+        for (final id in itemIds)
+          id: (await tx.get(_db.doc('items/$id'))).data(),
+      };
+      final lain = [for (final r in calon.values) await tx.get(r)];
+
+      // 2. Periksa ulang dengan data terbaru.
+      _periksaPengajuanMasuk(b, uid);
+      if ((b!['mulai'] as String).compareTo(formatTanggal(_hariIni)) < 0) {
+        throw const BookingException(BookingException.mulaiLewat);
+      }
+      final utama = items[b['itemId']];
+      if (utama == null || itemDihapus(utama)) {
+        throw const BookingException(BookingException.barangTidakAda);
+      }
+      final hari = hariSewa(b);
+      for (final id in itemIds) {
+        if (bentrokJadwal(hari, jadwal[id], bookingId)) {
+          throw BookingConflictException(
+            'Tanggalnya bentrok dengan jadwal ${items[id]?['judul'] ?? 'barang ini'}.',
+          );
+        }
+      }
+
+      // 3. Tulis.
+      for (final id in itemIds) {
+        tx.update(_db.doc('jadwal/$id'), {
+          for (final h in hari) FieldPath(['hari', h]): bookingId,
+          'oleh': bookingId,
+          'diperbarui': FieldValue.serverTimestamp(),
+        });
+      }
+      final tawaran = b['itemTawaranId'] as String?;
+      tx.update(ref, {
+        'status': StatusBooking.disetujui.name,
+        'disetujuiPada': FieldValue.serverTimestamp(),
+        'dendaPerHariSnapshot': (utama['dendaPerHari'] as num?)?.toInt() ?? 0,
+        'dendaTawaranPerHariSnapshot': tawaran == null
+            ? 0
+            : (items[tawaran]?['dendaPerHari'] as num?)?.toInt() ?? 0,
+      });
+      final ditolak = <(String, Map<String, dynamic>)>[];
+      final dibatalkan = <(String, Map<String, dynamic>)>[];
+      for (final l in lain) {
+        final d = l.data();
+        if (d == null || !bertumpukHari(hariSewa(d), hari)) continue;
+        if (d['pemilikId'] == uid && bisaDitolakPemilik(d)) {
+          tx.update(l.reference, {
+            'status': StatusBooking.ditolak.name,
+            'alasanTolak': BookingException.autoTolak,
+            'ditolakPada': FieldValue.serverTimestamp(),
+          });
+          ditolak.add((l.id, d));
+        } else if (d['penyewaId'] == uid &&
+            d['status'] == StatusBooking.menunggu.name) {
+          // Barang saya sudah terpakai: tawaran barter saya sendiri ditarik.
+          tx.update(l.reference, {
+            'status': StatusBooking.dibatalkan.name,
+            'dibatalkanOleh': uid,
+            'dibatalkanPada': FieldValue.serverTimestamp(),
+            'alasanBatal': BookingException.autoTolak,
+          });
+          dibatalkan.add((l.id, d));
+        }
+      }
+      return (b: b, utama: utama, ditolak: ditolak, dibatalkan: dibatalkan);
+    });
+
+    // 4. Setelah transaksi: notifikasi + pesan sistem (gagal pun sewa benar).
+    final judul = hasil.utama['judul'] as String? ?? 'Barangmu';
+    final barter = hasil.b['jenis'] == JenisTransaksi.barter.name;
+    await _kejadian.catat(
+      pemicuId: uid,
+      lawanId: hasil.b['penyewaId'] as String,
+      itemId: hasil.b['itemId'] as String,
+      bookingId: bookingId,
+      kejadian: barter ? KejadianSewa.barterDisetujui : KejadianSewa.disetujui,
+      tipe: TipeNotifikasi.pengajuanDisetujui,
+      judul: barter ? 'Barter disepakati' : 'Pengajuanmu disetujui',
+      isi: barter
+          ? '$judul ditukar pinjam. Isi checklist kedua barang saat bertemu, ya.'
+          : '$judul. Isi checklist saat ambil barang, ya.',
+      tautan: '/sewaan',
+    );
+    for (final (id, d) in hasil.ditolak) {
+      await _kejadian.catat(
+        pemicuId: uid,
+        lawanId: d['penyewaId'] as String,
+        itemId: d['itemId'] as String,
+        bookingId: id,
+        kejadian: KejadianSewa.ditolak,
+        tipe: TipeNotifikasi.pengajuanDitolak,
+        judul: 'Pengajuanmu ditolak',
+        isi: '$judul: tanggalnya sudah diambil orang lain.',
+        tautan: '/sewaan?tab=riwayat',
+      );
+    }
+    for (final (id, d) in hasil.dibatalkan) {
+      await _kejadian.catat(
+        pemicuId: uid,
+        lawanId: d['pemilikId'] as String,
+        itemId: d['itemId'] as String,
+        bookingId: id,
+        kejadian: KejadianSewa.dibatalkan,
+        tipe: TipeNotifikasi.sewaDibatalkan,
+        judul: 'Tawaran barter dibatalkan',
+        isi: 'Barang yang ditawarkan sudah dipinjam orang lain di tanggal itu.',
+        tautan: '/pengajuan',
+      );
+    }
+    return hasil.ditolak.length + hasil.dibatalkan.length;
+  });
 
   @override
-  Future<int> approve(String bookingId) => _belum('approve', 'B3b');
+  Future<void> reject(String bookingId, String alasan) => _jalan(() async {
+    final uid = _uid();
+    final teks = alasan.trim();
+    if (teks.length < 3) {
+      throw const BookingException(BookingException.alasanTolakKosong);
+    }
+    final ref = _bookings.doc(bookingId);
+    final d = (await ref.get()).data();
+    _periksaPengajuanMasuk(d, uid);
+    await ref.update({
+      'status': StatusBooking.ditolak.name,
+      'alasanTolak': teks,
+      'ditolakPada': FieldValue.serverTimestamp(),
+    });
+    final item = (await _db.doc('items/${d!['itemId']}').get()).data();
+    await _kejadian.catat(
+      pemicuId: uid,
+      lawanId: d['penyewaId'] as String,
+      itemId: d['itemId'] as String,
+      bookingId: bookingId,
+      kejadian: KejadianSewa.ditolak,
+      tipe: TipeNotifikasi.pengajuanDitolak,
+      judul: 'Pengajuanmu ditolak',
+      isi: '${item?['judul'] ?? 'Barang'}: $teks',
+      tautan: '/sewaan?tab=riwayat',
+    );
+  });
 
   @override
-  Future<void> reject(String bookingId, String alasan) =>
-      _belum('reject', 'B3b');
+  Future<void> cancel(String bookingId) => _jalan(() async {
+    final uid = _uid();
+    final ref = _bookings.doc(bookingId);
+    final d = (await ref.get()).data();
+    if (d == null || d['penyewaId'] != uid) {
+      throw const BookingException(BookingException.pengajuanTidakDitemukan);
+    }
+    if (d['status'] != StatusBooking.menunggu.name) {
+      throw const BookingException(BookingException.sudahDijawab);
+    }
+    await ref.update({
+      'status': StatusBooking.dibatalkan.name,
+      'dibatalkanOleh': uid,
+      'dibatalkanPada': FieldValue.serverTimestamp(),
+    });
+    final (item, profil) = await (
+      _db.doc('items/${d['itemId']}').get(),
+      _db.doc('users/$uid').get(),
+    ).wait;
+    final nama = profil.data()?['nama'] ?? 'Penyewa';
+    await _kejadian.catat(
+      pemicuId: uid,
+      lawanId: d['pemilikId'] as String,
+      itemId: d['itemId'] as String,
+      bookingId: bookingId,
+      kejadian: KejadianSewa.dibatalkan,
+      tipe: TipeNotifikasi.sewaDibatalkan,
+      judul: 'Pengajuan dibatalkan',
+      isi:
+          '$nama membatalkan pengajuan ${item.data()?['judul'] ?? 'barangmu'}.',
+      tautan: '/pengajuan',
+    );
+  });
 
-  @override
-  Future<void> cancel(String bookingId) => _belum('cancel', 'B3b');
+  // ------------------------------------------------------ B3c, B6a
 
   @override
   Future<void> batalkanSewa(String bookingId, String alasan) =>

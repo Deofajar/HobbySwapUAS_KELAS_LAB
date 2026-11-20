@@ -99,3 +99,38 @@ Map<String, dynamic> sewaBaru({
 bool sudahKedaluwarsa(Map<String, dynamic> d, DateTime hariIni) =>
     d['status'] == StatusBooking.menunggu.name &&
     (d['mulai'] as String).compareTo(formatTanggal(hariIni)) < 0;
+
+/// Daftar `hari` sebuah dokumen sewa.
+List<String> hariSewa(Map<String, dynamic> d) => [
+  for (final h in d['hari'] as List? ?? const []) h as String,
+];
+
+/// Dua sewa berbagi minimal satu hari.
+bool bertumpukHari(Iterable<String> a, Iterable<String> b) {
+  final s = a.toSet();
+  return b.any(s.contains);
+}
+
+/// Salah satu [hari] sudah terkunci sewa lain di dokumen [jadwal]
+/// (`hari.{tanggal} != bookingId`), atau ditutup pemilik bila
+/// [denganBlokir].
+bool bentrokJadwal(
+  Iterable<String> hari,
+  Map<String, dynamic>? jadwal,
+  String bookingId, {
+  bool denganBlokir = true,
+}) {
+  final kunci = jadwal?['hari'] as Map? ?? const {};
+  final blokir = jadwal?['blokir'] as Map? ?? const {};
+  return hari.any(
+    (h) =>
+        (kunci[h] != null && kunci[h] != bookingId) ||
+        (denganBlokir && blokir[h] == true),
+  );
+}
+
+/// Pengajuan menunggu yang masih bisa ditolak pemilik (bukan counter barter
+/// yang menunggu tanggapan pengaju).
+bool bisaDitolakPemilik(Map<String, dynamic> d) =>
+    d['status'] == StatusBooking.menunggu.name &&
+    d['perluTanggapanPengaju'] != true;

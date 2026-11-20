@@ -16,6 +16,18 @@ class BookingException implements Exception {
   static const autoTolak = 'Tanggal sudah diambil penyewa lain';
   static const kedaluwarsa = 'Kedaluwarsa';
 
+  static const pengajuanTidakAda = 'Pengajuan ini sudah tidak ada.';
+  static const bukanPengajuanMu = 'Ini bukan pengajuan untuk barangmu.';
+  static const sudahDiproses = 'Pengajuan ini sudah diproses.';
+  static const menungguPengaju =
+      'Menunggu tanggapan pengaju atas barang yang kamu minta.';
+  static const alasanTolakKosong = 'Tulis alasan penolakannya dulu, ya.';
+  static const pengajuanTidakDitemukan = 'Pengajuan ini tidak ditemukan.';
+  static const sudahDijawab =
+      'Pengajuan ini sudah dijawab pemilik, jadi tidak bisa dibatalkan.';
+  static const mulaiLewat =
+      'Tanggal mulai pengajuan ini sudah lewat, jadi tidak bisa disetujui.';
+
   final String message;
 
   @override
