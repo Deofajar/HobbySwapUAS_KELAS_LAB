@@ -185,22 +185,9 @@ void main() {
     });
   });
 
-  test('B6b: fitur siap Firebase sampai laporan & bantuan; bawaan data '
-      'contoh', () {
-    expect(fiturSiapFirebase, {
-      FiturData.auth,
-      FiturData.verifikasi,
-      FiturData.barang,
-      FiturData.favorit,
-      FiturData.sewa,
-      FiturData.checklist,
-      FiturData.ulasan,
-      FiturData.pesan,
-      FiturData.notifikasi,
-      FiturData.laporan,
-      FiturData.bantuan,
-      FiturData.foto,
-    });
+  test('B7b: semua fitur siap Firebase; tes (debug) memakai data contoh', () {
+    expect(fiturSiapFirebase, FiturData.values.toSet());
+    expect(useFakeData, isTrue, reason: 'build debug: bawaan data contoh');
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);
     }

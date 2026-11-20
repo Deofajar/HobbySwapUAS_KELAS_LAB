@@ -278,16 +278,10 @@ class ProfilPage extends ConsumerWidget {
                     label: 'Reset data contoh',
                     onTap: () => _resetDataContoh(context, ref),
                   ),
-                if (user.statusVerifikasi != StatusVerifikasi.terverifikasi)
-                  if (alatDemo == null)
-                    // Firebase: status KTM hanya diubah admin.
-                    const AppMenuRow(
-                      key: Key('debug-setujui-ktm'),
-                      icon: Icons.verified_outlined,
-                      label: 'Simulasikan KTM disetujui',
-                      value: 'Disetujui admin lewat Firebase Console',
-                    )
-                  else ...[
+                // Firebase: status KTM hanya diubah admin (Tinjau KTM/Console),
+                // jadi alat simulasi ini hanya untuk data contoh.
+                if (alatDemo != null &&
+                    user.statusVerifikasi != StatusVerifikasi.terverifikasi) ...[
                     AppMenuRow(
                       key: const Key('debug-setujui-ktm'),
                       icon: Icons.verified_outlined,
@@ -313,14 +307,16 @@ class ProfilPage extends ConsumerWidget {
                         },
                       ),
                   ],
-                AppMenuRow(
-                  key: const Key('debug-balasan-otomatis'),
-                  icon: Icons.smart_toy_outlined,
-                  label: 'Balasan otomatis Pesan',
-                  value: ref.watch(chatAutoBalasAktifProvider) ? 'Aktif' : 'Mati',
-                  onTap: () =>
-                      ref.read(chatAutoBalasAktifProvider.notifier).toggle(),
-                ),
+                if (alatDemo != null)
+                  AppMenuRow(
+                    key: const Key('debug-balasan-otomatis'),
+                    icon: Icons.smart_toy_outlined,
+                    label: 'Balasan otomatis Pesan',
+                    value:
+                        ref.watch(chatAutoBalasAktifProvider) ? 'Aktif' : 'Mati',
+                    onTap: () =>
+                        ref.read(chatAutoBalasAktifProvider.notifier).toggle(),
+                  ),
                 if (alatDemo != null)
                   AppMenuRow(
                     icon: Icons.wifi_off_rounded,

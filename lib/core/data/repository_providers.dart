@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/fake/fake_account_store.dart';
@@ -63,7 +64,13 @@ import '../utils/clock.dart';
 /// Satu-satunya tempat memilih implementasi repository. `true` = semua fitur
 /// memakai data contoh; `false` (`--dart-define=USE_FAKE_DATA=false`) = fitur
 /// di [fiturSiapFirebase] memakai Firebase, sisanya tetap data contoh.
-const useFakeData = bool.fromEnvironment('USE_FAKE_DATA', defaultValue: true);
+///
+/// Bawaan: build debug/profile memakai data contoh, build rilis memakai
+/// Firebase. Keduanya bisa dipaksa lewat `--dart-define=USE_FAKE_DATA=...`.
+const useFakeData = bool.fromEnvironment(
+  'USE_FAKE_DATA',
+  defaultValue: !kReleaseMode,
+);
 
 /// Kelompok repository yang implementasi Firebase-nya dibuat per milestone
 /// (docs/firebase/rencana-backend.md).
@@ -98,6 +105,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.laporan,
   FiturData.bantuan,
   FiturData.foto,
+  FiturData.ai,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -342,14 +350,18 @@ final supportRepositoryProvider = Provider<SupportRepository>(
   ),
 );
 
-/// Dengan API key memakai Groq; tanpa key fitur AI mati.
+/// Fitur AI mati ([FakeAiRepository]) kecuali GROQ_API_KEY sengaja diberikan
+/// saat build. APK berisi key tidak boleh dibagikan (key bisa dibongkar).
+AiRepository _aiSesuaiKey(Ref ref) {
+  final groq = ref.watch(groqClientProvider);
+  return groq.aktif ? GroqAiRepository(groq) : const FakeAiRepository();
+}
+
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => _pilih<AiRepository>(
     FiturData.ai,
-    fake: () {
-      final groq = ref.watch(groqClientProvider);
-      return groq.aktif ? GroqAiRepository(groq) : const FakeAiRepository();
-    },
+    fake: () => _aiSesuaiKey(ref),
+    firebase: () => _aiSesuaiKey(ref),
   ),
 );
 

@@ -65,8 +65,10 @@ service cloud.firestore {
     // Hari lewat tanggal kembali. kembaliTs = 00.00 WIB tanggal kembali,
     // jadi sepanjang hari kembali hasilnya 0, besoknya 1.
     function hariTelat(kembaliTs) {
+      // Kedua cabang lewat math.floor supaya tipenya sama (tanpa peringatan
+      // "ternary ... different type").
       let s = (request.time - kembaliTs).seconds();
-      return s < 86400 ? 0 : math.floor(s / 86400);
+      return math.floor(s < 86400 ? 0 : s / 86400);
     }
 
     // --- Enum (samakan dengan lib/features/*/domain) ---

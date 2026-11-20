@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/firebase/firebase_error_mapper.dart';
@@ -220,7 +221,88 @@ class FirebaseAuthRepository implements AuthRepository {
     await _auth.signOut();
     await _storage.clearSession();
     _terakhir = null;
+    await _kosongkanCache();
   }
+
+  /// Cache Firestore di perangkat berisi data akun sebelumnya (pesan,
+  /// laporan, notifikasi). Dikosongkan saat keluar supaya akun berikutnya di
+  /// HP yang sama tidak sempat melihatnya. Instance dipakai lagi otomatis
+  /// setelah `terminate`.
+  Future<void> _kosongkanCache() async {
+    try {
+      await _db.terminate();
+      await _db.clearPersistence();
+    } on FirebaseException catch (e) {
+      debugPrint('Cache Firestore tidak dikosongkan: ${e.code}');
+    }
+  }
+
+  /// Firebase meminta login ulang untuk menghapus akun bila sesi sudah lama;
+  /// dicek lebih dulu supaya data tidak telanjur dihapus lunak.
+  static const _batasSesiHapus = Duration(minutes: 5);
+  static const perluMasukUlangMessage =
+      'Demi keamanan, keluar lalu masuk lagi, kemudian hapus akunmu.';
+  static const masihAdaSewaMessage =
+      'Selesaikan atau batalkan sewa dan pengajuan yang masih berjalan dulu, '
+      'ya.';
+
+  /// Hapus lunak `users/{uid}` + semua barang milik sendiri, lalu hapus akun
+  /// Auth. Ditolak bila masih ada sewa menunggu/disetujui/berlangsung (sebagai
+  /// penyewa maupun pemilik). NIM tetap tercatat di `nim/{nim}`.
+  @override
+  Future<void> hapusAkun() => _jaga(() async {
+    final fbUser = _auth.currentUser;
+    if (fbUser == null) throw const AuthException(AppTeks.sesiHabis);
+    final uid = fbUser.uid;
+    final masuk = fbUser.metadata.lastSignInTime;
+    if (masuk == null || DateTime.now().difference(masuk) > _batasSesiHapus) {
+      throw const AuthException(perluMasukUlangMessage);
+    }
+
+    const aktif = ['menunggu', 'disetujui', 'berlangsung'];
+    final sewa = await Future.wait([
+      for (final pihak in ['penyewaId', 'pemilikId'])
+        _db
+            .collection('bookings')
+            .where(pihak, isEqualTo: uid)
+            .where('status', whereIn: aktif)
+            .limit(1)
+            .get(),
+    ]);
+    if (sewa.any((s) => s.docs.isNotEmpty)) {
+      throw const AuthException(masihAdaSewaMessage);
+    }
+
+    final barang = await _db
+        .collection('items')
+        .where('ownerId', isEqualTo: uid)
+        .where('dihapusPada', isNull: true)
+        .get();
+    const maksBatch = 400;
+    for (var i = 0; i < barang.docs.length; i += maksBatch) {
+      final batch = _db.batch();
+      for (final d in barang.docs.skip(i).take(maksBatch)) {
+        batch.update(d.reference, {
+          'dihapusPada': FieldValue.serverTimestamp(),
+          'aktif': false,
+        });
+      }
+      await batch.commit();
+    }
+    await _profil(uid).update({'dihapusPada': FieldValue.serverTimestamp()});
+
+    try {
+      await fbUser.delete();
+    } on fb.FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        throw const AuthException(perluMasukUlangMessage);
+      }
+      rethrow;
+    }
+    await _storage.clearSession();
+    _terakhir = null;
+    await _kosongkanCache();
+  });
 
   @override
   Future<User> updateProfile({
@@ -298,9 +380,4 @@ class FirebaseAuthRepository implements AuthRepository {
       throw petakanErrorFirebase(e, AuthException.new);
     }
   }
-
-  @override
-  Future<void> hapusAkun() => throw UnimplementedError(
-    'Hapus akun dengan Firebase belum tersedia (dikerjakan di B7).',
-  );
 }

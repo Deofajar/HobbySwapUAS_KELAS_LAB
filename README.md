@@ -233,7 +233,11 @@ Jalur singkat tanpa daftar: masuk sebagai `gregorian@students.usu.ac.id` (sudah 
 
 Backend memakai Firebase Auth + Cloud Firestore langsung dari aplikasi, tanpa server sendiri. Rencana, model data, dan aturan ada di [`docs/firebase/`](docs/firebase/rencana-backend.md); rules di [`firestore.rules`](firestore.rules), indeks di [`firestore.indexes.json`](firestore.indexes.json).
 
-Bawaannya aplikasi tetap memakai data contoh (`USE_FAKE_DATA=true`). Fitur yang sudah tersambung Firebase didaftarkan di `fiturSiapFirebase` (`lib/core/data/repository_providers.dart`); fitur lain tetap memakai data contoh walau `USE_FAKE_DATA=false`.
+Bawaan `USE_FAKE_DATA`: build debug/profile memakai data contoh (`true`), build **rilis** memakai Firebase (`false`). Keduanya bisa dipaksa dengan `--dart-define=USE_FAKE_DATA=...`. Semua fitur sudah terdaftar di `fiturSiapFirebase` (`lib/core/data/repository_providers.dart`), jadi saat `USE_FAKE_DATA=false` tidak ada fitur yang memakai data contoh. Alat pengembang di Profil (debug saja) dalam mode Firebase hanya berisi "Reset onboarding".
+
+> **AI (Groq):** fitur AI mati kecuali `--dart-define=GROQ_API_KEY=...` sengaja diberikan saat build. Key ikut tertanam di APK dan bisa dibongkar siapa pun yang memegang APK-nya, jadi **APK yang dibuat dengan key tidak boleh dibagikan**. APK untuk dibagikan dibuat tanpa key.
+
+Hapus akun (Firebase): ditolak bila masih ada sewa/pengajuan menunggu, disetujui, atau berlangsung. Bila boleh, profil dan semua barang milik sendiri dihapus lunak (`dihapusPada`), lalu akun Auth dihapus. Firebase mewajibkan login yang baru (±5 menit), jadi pengguna yang sesinya lama diminta keluar dan masuk lagi dulu. NIM tetap tercatat di `nim/{nim}`. Saat keluar atau menghapus akun, cache Firestore di perangkat dikosongkan supaya akun berikutnya di HP yang sama tidak melihat data akun sebelumnya.
 
 Kebutuhan: Node.js LTS, JDK 21 atau lebih baru, dan `firebase-tools` (`npm install -g firebase-tools`, atau pakai yang terpasang di `tool/rules-test` lewat `npx`).
 

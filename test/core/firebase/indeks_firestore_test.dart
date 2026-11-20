@@ -165,4 +165,23 @@ void main() {
       isTrue,
     );
   });
+
+  test('B4–B6: daftar berurut (ulasan, pesan, notifikasi, laporan) punya '
+      'indeks', () {
+    const turun = 'DESCENDING';
+    final daftar = <(String, Map<String, String>, String)>[
+      ('reviews', {'keUserId': 'ASCENDING'}, 'tanggal'),
+      ('reviews', {'dariUserId': 'ASCENDING'}, 'tanggal'),
+      ('threads', {'participantIds': 'CONTAINS'}, 'lastMessageAt'),
+      ('notifikasi', {'dihapusPada': 'ASCENDING'}, 'tanggal'),
+      ('laporan', {'terlihatOleh': 'CONTAINS'}, 'dibuatPada'),
+    ];
+    for (final (koleksi, sama, urut) in daftar) {
+      expect(
+        _adaIndeks(koleksi, sama, [(path: urut, mode: turun)]),
+        isTrue,
+        reason: '$koleksi $sama orderBy $urut',
+      );
+    }
+  });
 }
