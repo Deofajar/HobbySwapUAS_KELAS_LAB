@@ -70,7 +70,9 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
 
     setState(() => _submitting = true);
     try {
-      final booking = await ref.read(bookingRepositoryProvider).create(
+      final booking = await ref
+          .read(bookingRepositoryProvider)
+          .create(
             itemId: widget.itemId,
             mulai: mulai,
             kembali: kembali,
@@ -105,7 +107,8 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
     final mulai = widget.mulai;
     final kembali = widget.kembali;
     final today = dateOnly(ref.watch(clockProvider)());
-    final datesValid = mulai != null &&
+    final datesValid =
+        mulai != null &&
         kembali != null &&
         periksaRentang(mulai: mulai, kembali: kembali, hariIni: today) == null;
     final listing = ref.watch(itemByIdProvider(widget.itemId));
@@ -122,17 +125,17 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
       body = switch (listing) {
         AsyncData(value: final l?) => _form(l, mulai, kembali),
         AsyncData() => _message(
-            icon: Icons.inventory_2_outlined,
-            title: 'Barang ini sudah tidak tersedia',
-            actionLabel: AppTeks.keBeranda,
-            onAction: () => context.go(AppRoutes.beranda),
-          ),
+          icon: Icons.inventory_2_outlined,
+          title: 'Barang ini sudah tidak tersedia',
+          actionLabel: AppTeks.keBeranda,
+          onAction: () => context.go(AppRoutes.beranda),
+        ),
         AsyncError() => _message(
-            icon: Icons.wifi_off_rounded,
-            title: AppTeks.koneksiPutus,
-            actionLabel: AppTeks.cobaLagi,
-            onAction: () => ref.invalidate(itemByIdProvider(widget.itemId)),
-          ),
+          icon: Icons.wifi_off_rounded,
+          title: AppTeks.koneksiPutus,
+          actionLabel: AppTeks.cobaLagi,
+          onAction: () => ref.invalidate(itemByIdProvider(widget.itemId)),
+        ),
         _ => Skeletonizer(child: _form(ItemCard.placeholder, mulai, kembali)),
       };
     }
@@ -148,8 +151,10 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text('Konfirmasi sewa',
-                style: Theme.of(context).textTheme.headlineMedium),
+            child: Text(
+              'Konfirmasi sewa',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
           ),
         ),
       ],
@@ -194,8 +199,12 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
         Expanded(
           child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-                AppSpacing.md, AppSpacing.pageHome, AppSpacing.xl),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageHome,
+              AppSpacing.md,
+              AppSpacing.pageHome,
+              AppSpacing.xl,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -212,13 +221,17 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(item.judul,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: text.titleMedium),
+                              Text(
+                                item.judul,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.titleMedium,
+                              ),
                               const SizedBox(height: AppSpacing.xs / 2),
-                              Text('Pemilik: ${listing.owner.nama}',
-                                  style: muted),
+                              Text(
+                                'Pemilik: ${listing.owner.nama}',
+                                style: muted,
+                              ),
                             ],
                           ),
                         ),
@@ -238,8 +251,10 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   label('Ambil'),
-                                  Text(formatTanggalPendek(mulai),
-                                      style: text.titleMedium),
+                                  Text(
+                                    formatTanggalPendek(mulai),
+                                    style: text.titleMedium,
+                                  ),
                                 ],
                               ),
                             ),
@@ -249,8 +264,10 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   label(AppTeks.kembali),
-                                  Text(formatTanggalPendek(kembali),
-                                      style: text.titleMedium),
+                                  Text(
+                                    formatTanggalPendek(kembali),
+                                    style: text.titleMedium,
+                                  ),
                                 ],
                               ),
                             ),
@@ -273,8 +290,11 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                   AppCard(
                     child: Row(
                       children: [
-                        Icon(Icons.place_outlined,
-                            color: colors.accentText, size: AppSizes.iconMd),
+                        Icon(
+                          Icons.place_outlined,
+                          color: colors.accentText,
+                          size: AppSizes.iconMd,
+                        ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Column(
@@ -305,23 +325,29 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                               ),
                             ),
                             Flexible(
-                              child: Text(formatRupiah(total),
-                                  textAlign: TextAlign.end,
-                                  style: text.bodyMedium),
+                              child: Text(
+                                formatRupiah(total),
+                                textAlign: TextAlign.end,
+                                style: text.bodyMedium,
+                              ),
                             ),
                           ],
                         ),
                         const Padding(
-                          padding:
-                              EdgeInsets.symmetric(vertical: AppSpacing.md),
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.md,
+                          ),
                           child: Divider(),
                         ),
                         Row(
                           children: [
                             Expanded(
-                              child: Text('Total',
-                                  style: text.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800)),
+                              child: Text(
+                                'Total',
+                                style: text.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             Flexible(
                               child: Text(
@@ -340,10 +366,10 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                         Text(
                           item.dendaPerHari > 0
                               ? 'Telat mengembalikan kena denda '
-                                  '${formatRupiah(item.dendaPerHari)} per '
-                                  'hari, dibayar ke pemilik saat pengembalian.'
+                                    '${formatRupiah(item.dendaPerHari)} per '
+                                    'hari, dibayar ke pemilik saat pengembalian.'
                               : 'Barang ini tanpa denda keterlambatan, tapi '
-                                  'tetap kembalikan tepat waktu, ya.',
+                                    'tetap kembalikan tepat waktu, ya.',
                           key: const Key('konfirmasi-denda'),
                           style: muted,
                         ),
@@ -351,7 +377,8 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                         const AppInfoNote(
                           key: Key('konfirmasi-cod'),
                           icon: Icons.payments_outlined,
-                          message: 'Bayar saat COD: tunai atau transfer '
+                          message:
+                              'Bayar saat COD: tunai atau transfer '
                               'langsung ke pemilik.',
                         ),
                       ],
@@ -361,7 +388,8 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                   AppTextField(
                     key: const Key('konfirmasi-pesan'),
                     label: 'Pesan untuk pemilik (opsional)',
-                    hint: 'Contoh: buat liputan acara himpunan, aku ambil '
+                    hint:
+                        'Contoh: buat liputan acara himpunan, aku ambil '
                         'sore ya.',
                     controller: _pesan,
                     enabled: !_submitting,
@@ -375,10 +403,10 @@ class _KonfirmasiSewaPageState extends ConsumerState<KonfirmasiSewaPage> {
                   AppCheckboxField(
                     key: const Key('konfirmasi-janji'),
                     enabled: !_submitting,
-                    validator: (v) =>
-                        v == true ? null : 'Centang dulu, ya.',
+                    validator: (v) => v == true ? null : 'Centang dulu, ya.',
                     label: const TextSpan(
-                      text: 'Aku akan menjaga barang ini dan mengembalikannya '
+                      text:
+                          'Aku akan menjaga barang ini dan mengembalikannya '
                           'tepat waktu.',
                     ),
                   ),

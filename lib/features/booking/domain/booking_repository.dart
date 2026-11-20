@@ -41,6 +41,15 @@ class BookingException implements Exception {
   static const mulaiLewat =
       'Tanggal mulai pengajuan ini sudah lewat, jadi tidak bisa disetujui.';
 
+  // Barter
+  static const tidakMenerimaBarter = 'Barang ini tidak menerima barter.';
+  static const pilihBarangSendiri = 'Pilih barang aktif milikmu untuk ditukar.';
+  static const bukanBarter = 'Ini bukan tawaran barter.';
+  static const pilihBarangPengaju = 'Pilih barang aktif milik pengaju.';
+  static const sudahDitawarkan = 'Barang itu sudah ditawarkan.';
+  static const tawaranTidakAda = 'Tawaran barter ini tidak ditemukan.';
+  static const tidakMenungguJawaban = 'Tawaran ini tidak menunggu jawabanmu.';
+
   final String message;
 
   @override
@@ -137,7 +146,9 @@ abstract interface class BookingRepository {
   /// Gabungan tanggal terblokir kedua barang (tanggal barter harus kosong
   /// di keduanya).
   Future<List<RentangTanggal>> blockedDatesBarter(
-      String itemId, String itemTawaranId);
+    String itemId,
+    String itemTawaranId,
+  );
 
   /// Detail satu sewa (untuk checklist & rating); `null` bila tidak ada.
   Future<BookingDetail?> bookingById(String bookingId);

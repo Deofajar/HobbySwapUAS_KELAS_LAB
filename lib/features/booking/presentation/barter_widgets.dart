@@ -17,7 +17,9 @@ class BarterChip extends StatelessWidget {
     final colors = AppColors.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm, vertical: AppSpacing.xs / 2),
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs / 2,
+      ),
       decoration: BoxDecoration(
         color: colors.accentSoft,
         borderRadius: AppRadius.pillAll,
@@ -25,14 +27,19 @@ class BarterChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.swap_horiz_rounded,
-              size: AppSizes.iconXs, color: colors.accentText),
+          Icon(
+            Icons.swap_horiz_rounded,
+            size: AppSizes.iconXs,
+            color: colors.accentText,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: colors.accentText, fontWeight: FontWeight.w800),
+                color: colors.accentText,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -74,7 +81,9 @@ class BarterTileTumpuk extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: AppRadius.inputAll,
                   border: Border.all(
-                      color: Theme.of(context).colorScheme.surface, width: 2),
+                    color: Theme.of(context).colorScheme.surface,
+                    width: 2,
+                  ),
                 ),
                 child: ItemThumb(kategori: bawah.kategori, size: kecil),
               ),
@@ -86,8 +95,11 @@ class BarterTileTumpuk extends StatelessWidget {
                   color: colors.accentSoft,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.swap_horiz_rounded,
-                    size: AppSpacing.md, color: colors.accentText),
+                child: Icon(
+                  Icons.swap_horiz_rounded,
+                  size: AppSpacing.md,
+                  color: colors.accentText,
+                ),
               ),
             ),
           ],
@@ -107,8 +119,9 @@ class _SisiBarter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -127,11 +140,16 @@ class _SisiBarter extends StatelessWidget {
             item.judul,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          Text(item.lokasiKampus,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
+          Text(
+            item.lokasiKampus,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: muted,
+          ),
         ],
       ),
     );
@@ -160,17 +178,24 @@ class BarterDuaKartu extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: _SisiBarter(label: kiriLabel, item: kiri)),
+          Expanded(
+            child: _SisiBarter(label: kiriLabel, item: kiri),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             child: Center(
               child: ExcludeSemantics(
-                child: Icon(Icons.swap_horiz_rounded,
-                    color: colors.accentText, size: AppSizes.iconMd),
+                child: Icon(
+                  Icons.swap_horiz_rounded,
+                  color: colors.accentText,
+                  size: AppSizes.iconMd,
+                ),
               ),
             ),
           ),
-          Expanded(child: _SisiBarter(label: kananLabel, item: kanan)),
+          Expanded(
+            child: _SisiBarter(label: kananLabel, item: kanan),
+          ),
         ],
       ),
     );

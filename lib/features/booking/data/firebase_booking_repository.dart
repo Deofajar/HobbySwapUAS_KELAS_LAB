@@ -23,9 +23,8 @@ import '../domain/booking_rules.dart';
 import '../domain/owner_stats.dart';
 import 'firebase_booking_mapper.dart';
 
-/// [BookingRepository] di Cloud Firestore. B3a: mengajukan sewa, daftar
-/// sewa, detail, dan tanggal terkunci. Transisi status menyusul di B3b/B3c,
-/// barter di B6a (lihat docs/firebase/rencana-backend.md).
+/// [BookingRepository] di Cloud Firestore: sewa (B3a–B3c) dan barter (B6a).
+/// Lihat docs/firebase/rencana-backend.md.
 class FirebaseBookingRepository implements BookingRepository {
   FirebaseBookingRepository({
     required this._auth,
@@ -60,11 +59,6 @@ class FirebaseBookingRepository implements BookingRepository {
 
   Future<T> _transaksi<T>(Future<T> Function(Transaction tx) aksi) =>
       transaksiAman(_db, aksi);
-
-  Never _belum(String method, String sesi) => throw UnimplementedError(
-    'FirebaseBookingRepository.$method dibuat di sesi $sesi '
-    '(docs/firebase/rencana-backend.md).',
-  );
 
   // ---------------------------------------------------------------- B3a
 
@@ -397,11 +391,35 @@ class FirebaseBookingRepository implements BookingRepository {
   /// dulu (sewa, jadwal, barang, calon), periksa, baru tulis: kunci jadwal,
   /// status + snapshot denda, dan tolak calon yang bertumpuk.
   @override
-  Future<int> approve(String bookingId) => _jalan(() async {
+  Future<int> approve(String bookingId) =>
+      _jalan(() => _setujui(bookingId, olehPengaju: false));
+
+  /// Tawaran barter milik [uid] yang barangnya diminta pemilik (counter).
+  void _periksaCounterUntukku(Map<String, dynamic>? d, String uid) {
+    if (d == null || d['penyewaId'] != uid) {
+      throw const BookingException(BookingException.tawaranTidakAda);
+    }
+    if (d['jenis'] != JenisTransaksi.barter.name) {
+      throw const BookingException(BookingException.bukanBarter);
+    }
+    if (d['status'] != StatusBooking.menunggu.name ||
+        d['perluTanggapanPengaju'] != true) {
+      throw const BookingException(BookingException.tidakMenungguJawaban);
+    }
+  }
+
+  /// Inti [approve] dan [setujuiCounter]. [olehPengaju]: pengaju barter
+  /// menyetujui barang yang diminta pemilik. Calon auto-tolak yang dicari
+  /// sama: pengajuan ke barang milik saya, dan tawaran barter saya sendiri
+  /// yang memakai barang ini (pengaju memiliki barang tawaran).
+  Future<int> _setujui(String bookingId, {required bool olehPengaju}) async {
     final uid = _uid();
     final ref = _bookings.doc(bookingId);
     final awal = (await ref.get()).data();
-    _periksaPengajuanMasuk(awal, uid);
+    void periksa(Map<String, dynamic>? d) => olehPengaju
+        ? _periksaCounterUntukku(d, uid)
+        : _periksaPengajuanMasuk(d, uid);
+    periksa(awal);
     final itemIds = _idBarang(awal!);
 
     // Calon yang mungkin bertumpuk DAN boleh dibaca saya (rules baca sewa).
@@ -441,7 +459,7 @@ class FirebaseBookingRepository implements BookingRepository {
       final lain = [for (final r in calon.values) await tx.get(r)];
 
       // 2. Periksa ulang dengan data terbaru.
-      _periksaPengajuanMasuk(b, uid);
+      periksa(b);
       if ((b!['mulai'] as String).compareTo(formatTanggal(_hariIni)) < 0) {
         throw const BookingException(BookingException.mulaiLewat);
       }
@@ -469,6 +487,7 @@ class FirebaseBookingRepository implements BookingRepository {
       final tawaran = b['itemTawaranId'] as String?;
       tx.update(ref, {
         'status': StatusBooking.disetujui.name,
+        if (olehPengaju) 'perluTanggapanPengaju': false,
         'disetujuiPada': FieldValue.serverTimestamp(),
         'dendaPerHariSnapshot': (utama['dendaPerHari'] as num?)?.toInt() ?? 0,
         'dendaTawaranPerHariSnapshot': tawaran == null
@@ -507,7 +526,7 @@ class FirebaseBookingRepository implements BookingRepository {
     final barter = hasil.b['jenis'] == JenisTransaksi.barter.name;
     await _kejadian.catat(
       pemicuId: uid,
-      lawanId: hasil.b['penyewaId'] as String,
+      lawanId: hasil.b[olehPengaju ? 'pemilikId' : 'penyewaId'] as String,
       itemId: hasil.b['itemId'] as String,
       bookingId: bookingId,
       kejadian: barter ? KejadianSewa.barterDisetujui : KejadianSewa.disetujui,
@@ -516,7 +535,7 @@ class FirebaseBookingRepository implements BookingRepository {
       isi: barter
           ? '$judul ditukar pinjam. Isi checklist kedua barang saat bertemu, ya.'
           : '$judul. Isi checklist saat ambil barang, ya.',
-      tautan: '/sewaan',
+      tautan: olehPengaju ? '/pengajuan' : '/sewaan',
     );
     for (final (id, d) in hasil.ditolak) {
       await _kejadian.catat(
@@ -545,7 +564,7 @@ class FirebaseBookingRepository implements BookingRepository {
       );
     }
     return hasil.ditolak.length + hasil.dibatalkan.length;
-  });
+  }
 
   @override
   Future<void> reject(String bookingId, String alasan) => _jalan(() async {
@@ -837,6 +856,26 @@ class FirebaseBookingRepository implements BookingRepository {
 
   // ---------------------------------------------------------------- B6a
 
+  /// Barang aktif yang belum dihapus.
+  bool _aktif(Map<String, dynamic>? item) =>
+      item != null && !itemDihapus(item) && item['aktif'] == true;
+
+  /// Tanggal barter harus kosong di jadwal kedua barang.
+  Future<void> _periksaJadwalBarter(
+    DateTime mulai,
+    DateTime kembali,
+    Map<String, Map<String, dynamic>> items,
+  ) async {
+    for (final MapEntry(key: id, value: item) in items.entries) {
+      if (rentangMelewatiBlokir(mulai, kembali, await bacaJadwal(_db, [id]))) {
+        throw BookingConflictException(
+          'Tanggalnya bentrok dengan jadwal ${item['judul']}. '
+          'Pilih tanggal lain.',
+        );
+      }
+    }
+  }
+
   @override
   Future<Booking> createBarter({
     required String itemId,
@@ -844,19 +883,149 @@ class FirebaseBookingRepository implements BookingRepository {
     required DateTime mulai,
     required DateTime kembali,
     String? pesan,
-  }) => _belum('createBarter', 'B6a');
+  }) => _jalan(() async {
+    final uid = _uid();
+    final start = DateTime(mulai.year, mulai.month, mulai.day);
+    final end = DateTime(kembali.year, kembali.month, kembali.day);
+
+    final (profil, itemSnap, tawaranSnap) = await (
+      _db.doc('users/$uid').get(),
+      _db.doc('items/$itemId').get(),
+      _db.doc('items/$itemTawaranId').get(),
+    ).wait;
+    final pengaju = profil.data();
+    if (pengaju == null) throw const BookingException(AppTeks.sesiHabis);
+    if (pengaju['statusVerifikasi'] != 'terverifikasi') {
+      throw const BookingException(AppTeks.verifikasiDulu);
+    }
+    final item = itemSnap.data();
+    if (!_aktif(item) || item!['bisaBarter'] != true) {
+      throw const BookingException(BookingException.tidakMenerimaBarter);
+    }
+    if (item['ownerId'] == uid) {
+      throw const BookingException(BookingException.barangSendiri);
+    }
+    final tawaran = tawaranSnap.data();
+    if (!_aktif(tawaran) ||
+        tawaran!['ownerId'] != uid ||
+        itemTawaranId == itemId) {
+      throw const BookingException(BookingException.pilihBarangSendiri);
+    }
+
+    final masalah = periksaRentang(
+      mulai: start,
+      kembali: end,
+      hariIni: _hariIni,
+    );
+    if (masalah != null) throw BookingException(masalah.pesan);
+    await _periksaJadwalBarter(start, end, {
+      itemId: item,
+      itemTawaranId: tawaran,
+    });
+
+    final menunggu = await _bookings
+        .where('penyewaId', isEqualTo: uid)
+        .where('itemId', isEqualTo: itemId)
+        .where('status', isEqualTo: StatusBooking.menunggu.name)
+        .get();
+    final ganda = menunggu.docs.any((d) {
+      final b = bookingDariFirestore(d.id, d.data());
+      return rentangBertumpuk(start, end, b.tanggalMulai, b.tanggalKembali);
+    });
+    if (ganda) throw const BookingException(BookingException.pengajuanGanda);
+
+    final pemilikId = item['ownerId'] as String;
+    final ref = _bookings.doc();
+    final data = barterBaru(
+      itemId: itemId,
+      itemTawaranId: itemTawaranId,
+      penyewaId: uid,
+      pemilikId: pemilikId,
+      mulai: start,
+      kembali: end,
+      pesan: pesan,
+    );
+    await ref.set({...data, 'dibuatPada': FieldValue.serverTimestamp()});
+
+    final nama = publicUserDariFirestore(uid, pengaju).nama;
+    await _kejadian.catat(
+      pemicuId: uid,
+      lawanId: pemilikId,
+      itemId: itemId,
+      bookingId: ref.id,
+      kejadian: KejadianSewa.barterDikirim,
+      tipe: TipeNotifikasi.pengajuanBaru,
+      judul: 'Tawaran barter untuk ${item['judul']}',
+      isi:
+          '$nama menawarkan ${tawaran['judul']} untuk ${data['lama']} hari. '
+          'Cek dan jawab, ya.',
+      tautan: '/pengajuan',
+    );
+    return bookingDariFirestore(ref.id, data, sekarang: _now());
+  });
 
   @override
   Future<Booking> counterBarter(String bookingId, String itemTawaranBaruId) =>
-      _belum('counterBarter', 'B6a');
+      _jalan(() async {
+        final uid = _uid();
+        final ref = _bookings.doc(bookingId);
+        final d = (await ref.get()).data();
+        _periksaPengajuanMasuk(d, uid);
+        if (d!['jenis'] != JenisTransaksi.barter.name) {
+          throw const BookingException(BookingException.bukanBarter);
+        }
+        if (itemTawaranBaruId == d['itemTawaranId']) {
+          throw const BookingException(BookingException.sudahDitawarkan);
+        }
+        final (baruSnap, itemSnap) = await (
+          _db.doc('items/$itemTawaranBaruId').get(),
+          _db.doc('items/${d['itemId']}').get(),
+        ).wait;
+        final baru = baruSnap.data();
+        if (!_aktif(baru) ||
+            baru!['ownerId'] != d['penyewaId'] ||
+            itemTawaranBaruId == d['itemId']) {
+          throw const BookingException(BookingException.pilihBarangPengaju);
+        }
+        final hari = hariSewa(d);
+        final jadwal = (await _db.doc('jadwal/$itemTawaranBaruId').get())
+            .data();
+        if (bentrokJadwal(hari, jadwal, bookingId)) {
+          throw BookingConflictException(
+            '${baru['judul']} sudah terpakai di tanggal itu.',
+          );
+        }
+
+        await ref.update({
+          'itemTawaranId': itemTawaranBaruId,
+          'perluTanggapanPengaju': true,
+        });
+        final judul = itemSnap.data()?['judul'] ?? 'barangnya';
+        await _kejadian.catat(
+          pemicuId: uid,
+          lawanId: d['penyewaId'] as String,
+          itemId: d['itemId'] as String,
+          bookingId: bookingId,
+          kejadian: KejadianSewa.barterDiminta,
+          tipe: TipeNotifikasi.barterDiminta,
+          judul: 'Pemilik meminta barang lain',
+          isi:
+              'Untuk barter $judul, pemilik ingin meminjam ${baru['judul']}. '
+              'Setuju atau batalkan dari Sewaan Saya.',
+          tautan: '/sewaan?tab=menunggu',
+        );
+        return _baca(ref);
+      });
 
   @override
-  Future<Booking> setujuiCounter(String bookingId) =>
-      _belum('setujuiCounter', 'B6a');
+  Future<Booking> setujuiCounter(String bookingId) => _jalan(() async {
+    await _setujui(bookingId, olehPengaju: true);
+    return _baca(_bookings.doc(bookingId));
+  });
 
   @override
   Future<List<RentangTanggal>> blockedDatesBarter(
     String itemId,
     String itemTawaranId,
-  ) => _belum('blockedDatesBarter', 'B6a');
+  ) => _jalan(() => bacaJadwal(_db, [itemId, itemTawaranId]));
 }

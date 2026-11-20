@@ -44,11 +44,11 @@ class FakeBookingRepository implements BookingRepository {
   final Duration delay;
 
   List<RentangTanggal> _blocked(Item item) => [
-        ...item.rentangTidakTersedia,
-        for (final b in _bookings.all)
-          if (b.itemIds.contains(item.id) && b.status.memblokirTanggal)
-            RentangTanggal(mulai: b.tanggalMulai, selesai: b.tanggalKembali),
-      ];
+    ...item.rentangTidakTersedia,
+    for (final b in _bookings.all)
+      if (b.itemIds.contains(item.id) && b.status.memblokirTanggal)
+        RentangTanggal(mulai: b.tanggalMulai, selesai: b.tanggalKembali),
+  ];
 
   @override
   Future<Booking> create({
@@ -89,11 +89,13 @@ class FakeBookingRepository implements BookingRepository {
       throw const BookingConflictException();
     }
 
-    final ganda = _bookings.all.any((b) =>
-        b.penyewaId == renter.id &&
-        b.itemId == itemId &&
-        b.status == StatusBooking.menunggu &&
-        rentangBertumpuk(start, end, b.tanggalMulai, b.tanggalKembali));
+    final ganda = _bookings.all.any(
+      (b) =>
+          b.penyewaId == renter.id &&
+          b.itemId == itemId &&
+          b.status == StatusBooking.menunggu &&
+          rentangBertumpuk(start, end, b.tanggalMulai, b.tanggalKembali),
+    );
     if (ganda) throw const BookingException(pengajuanGandaMessage);
 
     final trimmed = pesan?.trim();
@@ -108,13 +110,18 @@ class FakeBookingRepository implements BookingRepository {
       dibuatPada: _now(),
     );
     _bookings.add(booking);
-    _chat?.catatKejadian(booking, item.ownerId, KejadianSewa.dikirim,
-        pemicu: renter.id);
+    _chat?.catatKejadian(
+      booking,
+      item.ownerId,
+      KejadianSewa.dikirim,
+      pemicu: renter.id,
+    );
     _notifications?.kirim(
       userId: item.ownerId,
       tipe: TipeNotifikasi.pengajuanBaru,
       judul: 'Pengajuan baru untuk ${item.judul}',
-      isi: '${renter.nama} ingin menyewa ${hitungHari(start, end)} hari. '
+      isi:
+          '${renter.nama} ingin menyewa ${hitungHari(start, end)} hari. '
           'Cek dan jawab, ya.',
       tautan: '/pengajuan',
     );
@@ -127,7 +134,9 @@ class FakeBookingRepository implements BookingRepository {
     final penyewa = _accounts.publik(b.penyewaId);
     final pemilik = _accounts.publik(item.ownerId);
     if (penyewa == null || pemilik == null) return null;
-    final tawaran = b.itemTawaranId == null ? null : _items.byId(b.itemTawaranId!);
+    final tawaran = b.itemTawaranId == null
+        ? null
+        : _items.byId(b.itemTawaranId!);
     if (b.barter && tawaran == null) return null;
     return BookingDetail(
       booking: b,
@@ -150,13 +159,15 @@ class FakeBookingRepository implements BookingRepository {
   }) async {
     await Future<void>.delayed(delay);
     // Barter yang sudah disepakati: pemilik juga meminjam barang pengaju.
-    final sewa = _details((b) =>
-        b.penyewaId == userId ||
-        (b.barter &&
-            _items.byId(b.itemId)?.ownerId == userId &&
-            (b.status == StatusBooking.disetujui ||
-                b.status == StatusBooking.berlangsung ||
-                b.status == StatusBooking.selesai)));
+    final sewa = _details(
+      (b) =>
+          b.penyewaId == userId ||
+          (b.barter &&
+              _items.byId(b.itemId)?.ownerId == userId &&
+              (b.status == StatusBooking.disetujui ||
+                  b.status == StatusBooking.berlangsung ||
+                  b.status == StatusBooking.selesai)),
+    );
     return halamanDari(sewa, cursor, limit);
   }
 
@@ -167,9 +178,15 @@ class FakeBookingRepository implements BookingRepository {
     int limit = ukuranHalamanBawaan,
   }) async {
     await Future<void>.delayed(delay);
-    final owned =
-        _items.all.where((i) => i.ownerId == userId).map((i) => i.id).toSet();
-    return halamanDari(_details((b) => owned.contains(b.itemId)), cursor, limit);
+    final owned = _items.all
+        .where((i) => i.ownerId == userId)
+        .map((i) => i.id)
+        .toSet();
+    return halamanDari(
+      _details((b) => owned.contains(b.itemId)),
+      cursor,
+      limit,
+    );
   }
 
   @override
@@ -187,11 +204,13 @@ class FakeBookingRepository implements BookingRepository {
           .length,
       jumlahMenyewakan: disewakan.where((b) => selesai(b) && !b.barter).length,
       jumlahBarter: semua
-          .where((b) =>
-              selesai(b) && b.barter && (b.penyewaId == me || milikku(b)))
+          .where(
+            (b) => selesai(b) && b.barter && (b.penyewaId == me || milikku(b)),
+          )
           .length,
-      pengajuanMenunggu:
-          disewakan.where((b) => b.status == StatusBooking.menunggu).length,
+      pengajuanMenunggu: disewakan
+          .where((b) => b.status == StatusBooking.menunggu)
+          .length,
       pendapatanBulanIni: stats.pendapatanBulanIni,
       jumlahDisewakan: stats.jumlahDisewakan,
     );
@@ -239,54 +258,69 @@ class FakeBookingRepository implements BookingRepository {
         : _items.byId(booking.itemTawaranId!);
     for (final i in [item, ?tawaran]) {
       if (rentangMelewatiBlokir(
-          booking.tanggalMulai, booking.tanggalKembali, _blocked(i))) {
+        booking.tanggalMulai,
+        booking.tanggalKembali,
+        _blocked(i),
+      )) {
         throw BookingConflictException(
-            'Tanggalnya bentrok dengan jadwal ${i.judul}.');
+          'Tanggalnya bentrok dengan jadwal ${i.judul}.',
+        );
       }
     }
-    _bookings.update(booking.copyWith(
-      status: StatusBooking.disetujui,
-      perluTanggapanPengaju: false,
-    ));
+    _bookings.update(
+      booking.copyWith(
+        status: StatusBooking.disetujui,
+        perluTanggapanPengaju: false,
+      ),
+    );
     final pemicu = olehPengaju ? booking.penyewaId : item.ownerId;
     _chat?.catatKejadian(
-        booking,
-        item.ownerId,
-        booking.barter ? KejadianSewa.barterDisetujui : KejadianSewa.disetujui,
-        pemicu: pemicu);
+      booking,
+      item.ownerId,
+      booking.barter ? KejadianSewa.barterDisetujui : KejadianSewa.disetujui,
+      pemicu: pemicu,
+    );
     _notifications?.kirim(
       userId: olehPengaju ? item.ownerId : booking.penyewaId,
       tipe: TipeNotifikasi.pengajuanDisetujui,
-      judul: booking.barter
-          ? 'Barter disepakati'
-          : 'Pengajuanmu disetujui',
+      judul: booking.barter ? 'Barter disepakati' : 'Pengajuanmu disetujui',
       isi: booking.barter
           ? '${item.judul} ditukar pinjam dengan ${tawaran?.judul ?? ''}. '
-              'Isi checklist kedua '
-              'barang saat bertemu, ya.'
+                'Isi checklist kedua '
+                'barang saat bertemu, ya.'
           : '${item.judul}. Isi checklist saat ambil barang, ya.',
       tautan: '/sewaan',
     );
 
-    final bentrok = _bookings.all.where((b) =>
-        b.id != booking.id &&
-        b.itemIds.any(booking.itemIds.contains) &&
-        b.status == StatusBooking.menunggu &&
-        rentangBertumpuk(b.tanggalMulai, b.tanggalKembali,
-            booking.tanggalMulai, booking.tanggalKembali)).toList();
+    final bentrok = _bookings.all
+        .where(
+          (b) =>
+              b.id != booking.id &&
+              b.itemIds.any(booking.itemIds.contains) &&
+              b.status == StatusBooking.menunggu &&
+              rentangBertumpuk(
+                b.tanggalMulai,
+                b.tanggalKembali,
+                booking.tanggalMulai,
+                booking.tanggalKembali,
+              ),
+        )
+        .toList();
     for (final b in bentrok) {
-      _bookings.update(b.copyWith(
-        status: StatusBooking.ditolak,
-        alasanTolak: autoTolakMessage,
-      ));
+      _bookings.update(
+        b.copyWith(
+          status: StatusBooking.ditolak,
+          alasanTolak: autoTolakMessage,
+        ),
+      );
       final pemilikB = _items.byId(b.itemId)?.ownerId ?? item.ownerId;
-      _chat?.catatKejadian(b, pemilikB, KejadianSewa.ditolak,
-          pemicu: pemilikB);
+      _chat?.catatKejadian(b, pemilikB, KejadianSewa.ditolak, pemicu: pemilikB);
       _notifications?.kirim(
         userId: b.penyewaId,
         tipe: TipeNotifikasi.pengajuanDitolak,
         judul: 'Pengajuanmu ditolak',
-        isi: '${_items.byId(b.itemId)?.judul ?? item.judul}: tanggalnya '
+        isi:
+            '${_items.byId(b.itemId)?.judul ?? item.judul}: tanggalnya '
             'sudah diambil orang lain.',
         tautan: '/sewaan?tab=riwayat',
       );
@@ -303,9 +337,14 @@ class FakeBookingRepository implements BookingRepository {
       throw const BookingException(BookingException.alasanTolakKosong);
     }
     _bookings.update(
-        booking.copyWith(status: StatusBooking.ditolak, alasanTolak: teks));
-    _chat?.catatKejadian(booking, item.ownerId, KejadianSewa.ditolak,
-        pemicu: item.ownerId);
+      booking.copyWith(status: StatusBooking.ditolak, alasanTolak: teks),
+    );
+    _chat?.catatKejadian(
+      booking,
+      item.ownerId,
+      KejadianSewa.ditolak,
+      pemicu: item.ownerId,
+    );
     _notifications?.kirim(
       userId: booking.penyewaId,
       tipe: TipeNotifikasi.pengajuanDitolak,
@@ -353,20 +392,25 @@ class FakeBookingRepository implements BookingRepository {
     final aturan = aturanBatal(booking, dateOnly(_now()));
     if (aturan == AturanBatal.tidakBisa ||
         booking.status != StatusBooking.disetujui) {
-      throw BookingException(booking.status == StatusBooking.berlangsung
-          ? BookingException.sudahBerlangsung
-          : BookingException.tidakBisaBatal);
+      throw BookingException(
+        booking.status == StatusBooking.berlangsung
+            ? BookingException.sudahBerlangsung
+            : BookingException.tidakBisaBatal,
+      );
     }
-    final batal = _bookings.update(booking.copyWith(
-      status: StatusBooking.dibatalkan,
-      dibatalkanOleh: me,
-      alasanBatal: teks,
-    ));
+    final batal = _bookings.update(
+      booking.copyWith(
+        status: StatusBooking.dibatalkan,
+        dibatalkanOleh: me,
+        alasanBatal: teks,
+      ),
+    );
     if (aturan == AturanBatal.mendadak) {
       final akun = _accounts.byId(me)?.user;
       if (akun != null) {
         _accounts.updateUser(
-            akun.copyWith(jumlahBatalMendadak: akun.jumlahBatalMendadak + 1));
+          akun.copyWith(jumlahBatalMendadak: akun.jumlahBatalMendadak + 1),
+        );
       }
     }
     final olehPemilik = me == item.ownerId;
@@ -378,8 +422,12 @@ class FakeBookingRepository implements BookingRepository {
       isi: '$nama membatalkan sewa ${item.judul}: $teks',
       tautan: olehPemilik ? '/sewaan?tab=riwayat' : '/pengajuan',
     );
-    _chat?.catatKejadian(batal, item.ownerId, KejadianSewa.dibatalkan,
-        pemicu: me);
+    _chat?.catatKejadian(
+      batal,
+      item.ownerId,
+      KejadianSewa.dibatalkan,
+      pemicu: me,
+    );
   }
 
   @override
@@ -405,11 +453,13 @@ class FakeBookingRepository implements BookingRepository {
         booking.statusBayar == StatusBayar.lunas) {
       throw const BookingException(BookingException.bayarTerkunci);
     }
-    return _bookings.update(booking.copyWith(
-      metodeBayar: metode,
-      statusBayar: diterima ? StatusBayar.lunas : StatusBayar.belum,
-      dibayarPada: diterima ? booking.dibayarPada ?? _now() : null,
-    ));
+    return _bookings.update(
+      booking.copyWith(
+        metodeBayar: metode,
+        statusBayar: diterima ? StatusBayar.lunas : StatusBayar.belum,
+        dibayarPada: diterima ? booking.dibayarPada ?? _now() : null,
+      ),
+    );
   }
 
   @override
@@ -431,14 +481,18 @@ class FakeBookingRepository implements BookingRepository {
       dendaPerHari: barang.dendaPerHari,
     );
     final nilai = diterima ? denda.total : 0;
-    return _bookings.update(tawaran
-        ? booking.copyWith(dendaTawaran: nilai)
-        : booking.copyWith(dendaTerlambat: nilai));
+    return _bookings.update(
+      tawaran
+          ? booking.copyWith(dendaTawaran: nilai)
+          : booking.copyWith(dendaTerlambat: nilai),
+    );
   }
 
   @override
   Future<List<RentangTanggal>> blockedDatesBarter(
-      String itemId, String itemTawaranId) async {
+    String itemId,
+    String itemTawaranId,
+  ) async {
     await Future<void>.delayed(delay);
     return [
       for (final id in [itemId, itemTawaranId])
@@ -465,28 +519,34 @@ class FakeBookingRepository implements BookingRepository {
     final item = _items.byId(itemId);
     final tawaran = _items.byId(itemTawaranId);
     if (item == null || !item.aktif || !item.bisaBarter) {
-      throw const BookingException('Barang ini tidak menerima barter.');
+      throw const BookingException(BookingException.tidakMenerimaBarter);
     }
     if (item.ownerId == pengaju.id) {
       throw const BookingException(barangSendiriMessage);
     }
     if (tawaran == null || tawaran.ownerId != pengaju.id || !tawaran.aktif) {
-      throw const BookingException('Pilih barang aktif milikmu untuk ditukar.');
+      throw const BookingException(BookingException.pilihBarangSendiri);
     }
-    final masalah =
-        periksaRentang(mulai: start, kembali: end, hariIni: dateOnly(_now()));
+    final masalah = periksaRentang(
+      mulai: start,
+      kembali: end,
+      hariIni: dateOnly(_now()),
+    );
     if (masalah != null) throw BookingException(masalah.pesan);
     for (final i in [item, tawaran]) {
       if (rentangMelewatiBlokir(start, end, _blocked(i))) {
         throw BookingConflictException(
-            'Tanggalnya bentrok dengan jadwal ${i.judul}. Pilih tanggal lain.');
+          'Tanggalnya bentrok dengan jadwal ${i.judul}. Pilih tanggal lain.',
+        );
       }
     }
-    final ganda = _bookings.all.any((b) =>
-        b.penyewaId == pengaju.id &&
-        b.itemId == itemId &&
-        b.status == StatusBooking.menunggu &&
-        rentangBertumpuk(start, end, b.tanggalMulai, b.tanggalKembali));
+    final ganda = _bookings.all.any(
+      (b) =>
+          b.penyewaId == pengaju.id &&
+          b.itemId == itemId &&
+          b.status == StatusBooking.menunggu &&
+          rentangBertumpuk(start, end, b.tanggalMulai, b.tanggalKembali),
+    );
     if (ganda) throw const BookingException(pengajuanGandaMessage);
 
     final trimmed = pesan?.trim();
@@ -503,13 +563,18 @@ class FakeBookingRepository implements BookingRepository {
       itemTawaranId: itemTawaranId,
     );
     _bookings.add(booking);
-    _chat?.catatKejadian(booking, item.ownerId, KejadianSewa.barterDikirim,
-        pemicu: pengaju.id);
+    _chat?.catatKejadian(
+      booking,
+      item.ownerId,
+      KejadianSewa.barterDikirim,
+      pemicu: pengaju.id,
+    );
     _notifications?.kirim(
       userId: item.ownerId,
       tipe: TipeNotifikasi.pengajuanBaru,
       judul: 'Tawaran barter untuk ${item.judul}',
-      isi: '${pengaju.nama} menawarkan ${tawaran.judul} untuk '
+      isi:
+          '${pengaju.nama} menawarkan ${tawaran.judul} untuk '
           '${hitungHari(start, end)} hari. Cek dan jawab, ya.',
       tautan: '/pengajuan',
     );
@@ -518,35 +583,45 @@ class FakeBookingRepository implements BookingRepository {
 
   @override
   Future<Booking> counterBarter(
-      String bookingId, String itemTawaranBaruId) async {
+    String bookingId,
+    String itemTawaranBaruId,
+  ) async {
     await Future<void>.delayed(delay);
     final (booking, item) = _pendingOwned(bookingId);
     if (!booking.barter) {
-      throw const BookingException('Ini bukan tawaran barter.');
+      throw const BookingException(BookingException.bukanBarter);
     }
     final baru = _items.byId(itemTawaranBaruId);
     if (baru == null || baru.ownerId != booking.penyewaId || !baru.aktif) {
-      throw const BookingException('Pilih barang aktif milik pengaju.');
+      throw const BookingException(BookingException.pilihBarangPengaju);
     }
     if (baru.id == booking.itemTawaranId) {
-      throw const BookingException('Barang itu sudah ditawarkan.');
+      throw const BookingException(BookingException.sudahDitawarkan);
     }
     if (rentangMelewatiBlokir(
-        booking.tanggalMulai, booking.tanggalKembali, _blocked(baru))) {
+      booking.tanggalMulai,
+      booking.tanggalKembali,
+      _blocked(baru),
+    )) {
       throw BookingConflictException(
-          '${baru.judul} sudah terpakai di tanggal itu.');
+        '${baru.judul} sudah terpakai di tanggal itu.',
+      );
     }
-    final updated = _bookings.update(booking.copyWith(
-      itemTawaranId: baru.id,
-      perluTanggapanPengaju: true,
-    ));
-    _chat?.catatKejadian(updated, item.ownerId, KejadianSewa.barterDiminta,
-        pemicu: item.ownerId);
+    final updated = _bookings.update(
+      booking.copyWith(itemTawaranId: baru.id, perluTanggapanPengaju: true),
+    );
+    _chat?.catatKejadian(
+      updated,
+      item.ownerId,
+      KejadianSewa.barterDiminta,
+      pemicu: item.ownerId,
+    );
     _notifications?.kirim(
       userId: booking.penyewaId,
       tipe: TipeNotifikasi.barterDiminta,
       judul: 'Pemilik meminta barang lain',
-      isi: 'Untuk barter ${item.judul}, pemilik ingin meminjam '
+      isi:
+          'Untuk barter ${item.judul}, pemilik ingin meminjam '
           '${baru.judul}. Setuju atau batalkan dari Sewaan Saya.',
       tautan: '/sewaan?tab=menunggu',
     );
@@ -561,11 +636,11 @@ class FakeBookingRepository implements BookingRepository {
     if (booking == null ||
         item == null ||
         booking.penyewaId != _storage.sessionUserId) {
-      throw const BookingException('Tawaran barter ini tidak ditemukan.');
+      throw const BookingException(BookingException.tawaranTidakAda);
     }
     if (booking.status != StatusBooking.menunggu ||
         !booking.perluTanggapanPengaju) {
-      throw const BookingException('Tawaran ini tidak menunggu jawabanmu.');
+      throw const BookingException(BookingException.tidakMenungguJawaban);
     }
     _setujui(booking, item, olehPengaju: true);
     return _bookings.byId(bookingId)!;

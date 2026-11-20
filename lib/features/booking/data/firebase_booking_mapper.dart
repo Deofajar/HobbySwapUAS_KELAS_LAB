@@ -94,6 +94,30 @@ Map<String, dynamic> sewaBaru({
   };
 }
 
+/// Tawaran barter baru (`barterBaru()` di rules): bentuk sama dengan
+/// [sewaBaru], tanpa harga, dengan [itemTawaranId] milik pengaju.
+Map<String, dynamic> barterBaru({
+  required String itemId,
+  required String itemTawaranId,
+  required String penyewaId,
+  required String pemilikId,
+  required DateTime mulai,
+  required DateTime kembali,
+  String? pesan,
+}) => {
+  ...sewaBaru(
+    itemId: itemId,
+    penyewaId: penyewaId,
+    pemilikId: pemilikId,
+    hargaPerHari: 0,
+    mulai: mulai,
+    kembali: kembali,
+    pesan: pesan,
+  ),
+  'jenis': JenisTransaksi.barter.name,
+  'itemTawaranId': itemTawaranId,
+};
+
 /// Pengajuan menunggu yang tanggal mulainya sudah lewat (WIB) dan boleh
 /// ditutup sebagai `ditolak` dengan alasan "Kedaluwarsa".
 bool sudahKedaluwarsa(Map<String, dynamic> d, DateTime hariIni) =>

@@ -336,33 +336,33 @@ class _RequestCard extends StatelessWidget {
             ),
             if (b.status == StatusBooking.menunggu) _CekJadwalBarter(b),
           ] else
-          Row(
-            children: [
-              ItemThumb(
-                kategori: detail.item.kategori,
-                size: AppSizes.countBox,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      detail.item.judul,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleSmall ?? text.titleMedium,
-                    ),
-                    Text(
-                      '${formatTanggalPendek(b.tanggalMulai)} – '
-                      '${formatTanggalPendek(b.tanggalKembali)} · $hari hari',
-                      style: muted,
-                    ),
-                  ],
+            Row(
+              children: [
+                ItemThumb(
+                  kategori: detail.item.kategori,
+                  size: AppSizes.countBox,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        detail.item.judul,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall ?? text.titleMedium,
+                      ),
+                      Text(
+                        '${formatTanggalPendek(b.tanggalMulai)} – '
+                        '${formatTanggalPendek(b.tanggalKembali)} · $hari hari',
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -375,7 +375,9 @@ class _RequestCard extends StatelessWidget {
                   children: [
                     TextSpan(text: b.barter ? 'Barter ' : 'Total '),
                     TextSpan(
-                      text: b.barter ? 'tanpa biaya' : formatRupiah(b.totalHarga),
+                      text: b.barter
+                          ? 'tanpa biaya'
+                          : formatRupiah(b.totalHarga),
                       style: TextStyle(
                         color: colors.accentText,
                         fontWeight: FontWeight.w800,
@@ -431,7 +433,8 @@ class _RequestCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             AppInfoNote(
               icon: Icons.hourglass_top_rounded,
-              message: 'Menunggu ${firstName(detail.penyewa.nama)} menanggapi '
+              message:
+                  'Menunggu ${firstName(detail.penyewa.nama)} menanggapi '
                   'permintaanmu: ${detail.itemTawaran?.judul ?? 'barang lain'}.',
             ),
           ] else if (onTerima != null && b.barter) ...[
@@ -729,27 +732,36 @@ class _CekJadwalBarter extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = AppColors.of(context);
     final async = ref.watch(
-        barterBlockedProvider((booking.itemId, booking.itemTawaranId!)));
+      barterBlockedProvider((booking.itemId, booking.itemTawaranId!)),
+    );
     final ranges = async.value;
     if (ranges == null) return const SizedBox.shrink();
     final bentrok = rentangMelewatiBlokir(
-        booking.tanggalMulai, booking.tanggalKembali, ranges);
+      booking.tanggalMulai,
+      booking.tanggalKembali,
+      ranges,
+    );
     final warna = bentrok ? theme.colorScheme.error : colors.verified;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xs),
       child: Row(
         key: Key('cek-jadwal-${booking.id}'),
         children: [
-          Icon(bentrok ? Icons.event_busy_outlined : Icons.event_available,
-              size: AppSizes.iconXs, color: warna),
+          Icon(
+            bentrok ? Icons.event_busy_outlined : Icons.event_available,
+            size: AppSizes.iconXs,
+            color: warna,
+          ),
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
               bentrok
                   ? 'Bentrok dengan jadwal salah satu barang'
                   : 'Jadwal kosong di kedua barang',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: warna, fontWeight: FontWeight.w700),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: warna,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -788,8 +800,10 @@ class _MintaLainSheetState extends ConsumerState<_MintaLainSheet> {
           .counterBarter(widget.detail.booking.id, l.item.id);
       ref.invalidate(ownerBookingsProvider);
       if (mounted) {
-        Navigator.pop(context,
-            'Permintaan terkirim. Menunggu ${firstName(widget.detail.penyewa.nama)}.');
+        Navigator.pop(
+          context,
+          'Permintaan terkirim. Menunggu ${firstName(widget.detail.penyewa.nama)}.',
+        );
       }
     } on BookingException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -806,7 +820,8 @@ class _MintaLainSheetState extends ConsumerState<_MintaLainSheet> {
       builder: (context, snap) {
         final list = [
           for (final l in snap.data ?? const <ItemListing>[])
-            if (l.item.aktif && l.item.id != widget.detail.booking.itemTawaranId)
+            if (l.item.aktif &&
+                l.item.id != widget.detail.booking.itemTawaranId)
               l,
         ];
         return Column(
@@ -814,11 +829,13 @@ class _MintaLainSheetState extends ConsumerState<_MintaLainSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppSheetTitle(
-                'Minta barang lain dari ${firstName(widget.detail.penyewa.nama)}'),
+              'Minta barang lain dari ${firstName(widget.detail.penyewa.nama)}',
+            ),
             Text(
               'Pilih barangnya yang ingin kamu pinjam sebagai gantinya.',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             AppErrorSlot(message: _error),
@@ -834,7 +851,8 @@ class _MintaLainSheetState extends ConsumerState<_MintaLainSheet> {
                 AppSheetAction(
                   key: Key('minta-${l.item.id}'),
                   icon: l.item.kategori.icon,
-                  label: '${l.item.judul} · ${formatRupiah(l.item.hargaPerHari)}/hari',
+                  label:
+                      '${l.item.judul} · ${formatRupiah(l.item.hargaPerHari)}/hari',
                   onTap: () {
                     if (!_busy) _kirim(l);
                   },

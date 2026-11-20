@@ -35,9 +35,9 @@ abstract class RingkasanSewa with _$RingkasanSewa {
       _$RingkasanSewaFromJson(json);
 
   OwnerStats get statistikPemilik => (
-        pendapatanBulanIni: pendapatanBulanIni,
-        jumlahDisewakan: jumlahDisewakan,
-      );
+    pendapatanBulanIni: pendapatanBulanIni,
+    jumlahDisewakan: jumlahDisewakan,
+  );
 }
 
 /// Pendapatan = sewa selesai/berlangsung/disetujui yang mulai di bulan
@@ -47,7 +47,8 @@ OwnerStats hitungStatistikPemilik(Iterable<Booking> bookings, DateTime today) {
   var selesai = 0;
   for (final b in bookings) {
     if (b.status == StatusBooking.selesai) selesai++;
-    final dihitung = b.status == StatusBooking.selesai ||
+    final dihitung =
+        b.status == StatusBooking.selesai ||
         b.status == StatusBooking.berlangsung ||
         b.status == StatusBooking.disetujui;
     if (dihitung &&
@@ -61,9 +62,9 @@ OwnerStats hitungStatistikPemilik(Iterable<Booking> bookings, DateTime today) {
 
 /// "Aulia Putri ingin …", "A dan B ingin …", "A dan 2 lainnya ingin …".
 String ringkasPeminta(List<String> namaUnik) => switch (namaUnik) {
-      [] => '',
-      [final a] => '$a ingin menyewa barangmu',
-      [final a, final b] => '$a dan $b ingin menyewa barangmu',
-      [final a, ...final rest] =>
-        '$a dan ${rest.length} lainnya ingin menyewa barangmu',
-    };
+  [] => '',
+  [final a] => '$a ingin menyewa barangmu',
+  [final a, final b] => '$a dan $b ingin menyewa barangmu',
+  [final a, ...final rest] =>
+    '$a dan ${rest.length} lainnya ingin menyewa barangmu',
+};

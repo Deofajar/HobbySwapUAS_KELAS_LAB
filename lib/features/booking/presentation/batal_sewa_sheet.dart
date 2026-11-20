@@ -87,7 +87,9 @@ class _BatalSewaSheetState extends ConsumerState<_BatalSewaSheet> {
       _error = null;
     });
     try {
-      await ref.read(bookingRepositoryProvider).batalkanSewa(
+      await ref
+          .read(bookingRepositoryProvider)
+          .batalkanSewa(
             widget.detail.booking.id,
             tambahan.isEmpty ? pilih : '$pilih. $tambahan',
           );
@@ -112,8 +114,7 @@ class _BatalSewaSheetState extends ConsumerState<_BatalSewaSheet> {
     final b = widget.detail.booking;
     final mendadak =
         aturanBatal(b, dateOnly(widget.hariIni)) == AturanBatal.mendadak;
-    final pilihan =
-        widget.sebagaiPemilik ? _alasanPemilik : _alasanPenyewa;
+    final pilihan = widget.sebagaiPemilik ? _alasanPemilik : _alasanPenyewa;
     final lawan = widget.sebagaiPemilik
         ? widget.detail.penyewa.nama
         : widget.detail.pemilik.nama;
@@ -127,8 +128,9 @@ class _BatalSewaSheetState extends ConsumerState<_BatalSewaSheet> {
           '${widget.detail.item.judul} · '
           '${formatRentangPendek(b.tanggalMulai, b.tanggalKembali)}. '
           '$lawan akan diberi tahu dan tanggalnya dibuka lagi.',
-          style: text.bodyMedium
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          style: text.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         if (mendadak) ...[
           const SizedBox(height: AppSpacing.md),
@@ -142,15 +144,20 @@ class _BatalSewaSheetState extends ConsumerState<_BatalSewaSheet> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.warning_amber_rounded,
-                    color: colors.warning, size: AppSizes.iconSm),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: colors.warning,
+                  size: AppSizes.iconSm,
+                ),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     'Pembatalan di hari H akan tercatat di profilmu sebagai '
                     'pembatalan mendadak.',
                     style: text.bodySmall?.copyWith(
-                        color: colors.warning, fontWeight: FontWeight.w700),
+                      color: colors.warning,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],

@@ -84,8 +84,12 @@ class PengajuanTerkirimPage extends ConsumerWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.pageHome,
-                      AppSpacing.xxl, AppSpacing.pageHome, AppSpacing.xl),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.pageHome,
+                    AppSpacing.xxl,
+                    AppSpacing.pageHome,
+                    AppSpacing.xl,
+                  ),
                   child: content,
                 ),
               ),
@@ -235,8 +239,11 @@ class _SuccessArt extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         child: ExcludeSemantics(
-          child: Icon(Icons.check_rounded,
-              color: colors.accentText, size: AppSizes.iconTile),
+          child: Icon(
+            Icons.check_rounded,
+            color: colors.accentText,
+            size: AppSizes.iconTile,
+          ),
         ),
       ),
     );

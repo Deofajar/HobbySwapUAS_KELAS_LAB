@@ -32,44 +32,35 @@ final blockedDatesProvider = FutureProvider.autoDispose
     );
 
 /// Pengajuan milik user yang sedang masuk sebagai penyewa (terbaru dulu).
-final myBookingsProvider = pagedProvider<BookingDetail>(
-  (ref) {
-    final userId = ref.watch(authControllerProvider.select((u) => u?.id));
-    final repo = ref.watch(bookingRepositoryProvider);
-    if (userId == null) return halamanKosong;
-    return (cursor, limit) => Stream.fromFuture(
-          repo.bookingsForRenter(userId, cursor: cursor, limit: limit),
-        );
-  },
-  (d) => d.booking.id,
-);
+final myBookingsProvider = pagedProvider<BookingDetail>((ref) {
+  final userId = ref.watch(authControllerProvider.select((u) => u?.id));
+  final repo = ref.watch(bookingRepositoryProvider);
+  if (userId == null) return halamanKosong;
+  return (cursor, limit) => Stream.fromFuture(
+    repo.bookingsForRenter(userId, cursor: cursor, limit: limit),
+  );
+}, (d) => d.booking.id);
 
 /// Semua sewa atas barang milik user yang sedang masuk (terbaru dulu).
-final ownerBookingsProvider = pagedProvider<BookingDetail>(
-  (ref) {
-    final userId = ref.watch(authControllerProvider.select((u) => u?.id));
-    final repo = ref.watch(bookingRepositoryProvider);
-    if (userId == null) return halamanKosong;
-    return (cursor, limit) => Stream.fromFuture(
-          repo.bookingsForOwner(userId, cursor: cursor, limit: limit),
-        );
-  },
-  (d) => d.booking.id,
-);
+final ownerBookingsProvider = pagedProvider<BookingDetail>((ref) {
+  final userId = ref.watch(authControllerProvider.select((u) => u?.id));
+  final repo = ref.watch(bookingRepositoryProvider);
+  if (userId == null) return halamanKosong;
+  return (cursor, limit) => Stream.fromFuture(
+    repo.bookingsForOwner(userId, cursor: cursor, limit: limit),
+  );
+}, (d) => d.booking.id);
 
 /// Angka ringkasan (Profil, Barang Saya, badge); ikut berubah saat daftar sewa
 /// dimuat ulang.
-final ringkasanSewaProvider = FutureProvider.autoDispose<RingkasanSewa>(
-  (ref) {
-    final userId = ref.watch(authControllerProvider.select((u) => u?.id));
-    if (userId == null) return const RingkasanSewa();
-    ref
-      ..watch(myBookingsProvider)
-      ..watch(ownerBookingsProvider);
-    return ref.watch(bookingRepositoryProvider).ringkasan();
-  },
-  retry: (_, _) => null,
-);
+final ringkasanSewaProvider = FutureProvider.autoDispose<RingkasanSewa>((ref) {
+  final userId = ref.watch(authControllerProvider.select((u) => u?.id));
+  if (userId == null) return const RingkasanSewa();
+  ref
+    ..watch(myBookingsProvider)
+    ..watch(ownerBookingsProvider);
+  return ref.watch(bookingRepositoryProvider).ringkasan();
+}, retry: (_, _) => null);
 
 /// Jumlah pengajuan masuk yang menunggu jawaban (badge tab Barang).
 final pendingIncomingCountProvider = Provider.autoDispose<int>(

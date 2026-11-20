@@ -19,8 +19,7 @@ bool rentangBertumpuk(
   DateTime aKembali,
   DateTime bMulai,
   DateTime bKembali,
-) =>
-    daysBetween(aMulai, bKembali) >= 0 && daysBetween(bMulai, aKembali) >= 0;
+) => daysBetween(aMulai, bKembali) >= 0 && daysBetween(bMulai, aKembali) >= 0;
 
 bool tanggalTerblokir(DateTime hari, Iterable<RentangTanggal> terblokir) =>
     terblokir.any((r) => rentangBertumpuk(hari, hari, r.mulai, r.selesai));
@@ -29,8 +28,7 @@ bool rentangMelewatiBlokir(
   DateTime mulai,
   DateTime kembali,
   Iterable<RentangTanggal> terblokir,
-) =>
-    terblokir.any((r) => rentangBertumpuk(mulai, kembali, r.mulai, r.selesai));
+) => terblokir.any((r) => rentangBertumpuk(mulai, kembali, r.mulai, r.selesai));
 
 /// Hari tersisa sampai tanggal kembali (0 = hari ini, negatif = terlambat).
 int sisaHariSewa(DateTime kembali, DateTime hariIni) =>
@@ -107,7 +105,6 @@ enum AturanBatal {
   /// Sudah berlangsung/selesai/ditolak: tidak bisa dibatalkan.
   tidakBisa,
 }
-
 
 /// "Denda telat Rp22.500/hari" atau "Tanpa denda keterlambatan".
 String teksDenda(int dendaPerHari) => dendaPerHari > 0

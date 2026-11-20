@@ -96,12 +96,13 @@ abstract class Booking with _$Booking {
 
 /// Boleh tidaknya [b] dibatalkan pada [hariIni] (README "Aturan transaksi").
 AturanBatal aturanBatal(Booking b, DateTime hariIni) => switch (b.status) {
-      StatusBooking.menunggu => AturanBatal.bebas,
-      StatusBooking.disetujui => daysBetween(hariIni, b.tanggalMulai) >= 1
-          ? AturanBatal.bebas
-          : AturanBatal.mendadak,
-      _ => AturanBatal.tidakBisa,
-    };
+  StatusBooking.menunggu => AturanBatal.bebas,
+  StatusBooking.disetujui =>
+    daysBetween(hariIni, b.tanggalMulai) >= 1
+        ? AturanBatal.bebas
+        : AturanBatal.mendadak,
+  _ => AturanBatal.tidakBisa,
+};
 
 /// Sewa beserta barang & kedua pihak, untuk daftar pengajuan/sewaan.
 @immutable
