@@ -10,6 +10,7 @@ import '../../../core/firebase/jadwal_reader.dart';
 import '../../../core/firebase/kejadian_writer.dart';
 import '../../../core/firebase/public_user_cache.dart';
 import '../../../core/firebase/tanggal_wib.dart';
+import '../../../core/firebase/transaksi_aman.dart';
 import '../../activity/domain/notification_item.dart';
 import '../../auth/data/firebase_user_mapper.dart';
 import '../../auth/domain/user.dart';
@@ -57,23 +58,8 @@ class FirebaseBookingRepository implements BookingRepository {
   Future<T> _jalan<T>(Future<T> Function() aksi) =>
       lewatFirebase(aksi, BookingException.new);
 
-  /// `runTransaction` yang meneruskan [BookingException] dari [aksi] apa
-  /// adanya. Error yang dilempar langsung dari handler bisa kalah cepat
-  /// dengan error native ("unknown") di plugin, jadi disimpan dulu dan
-  /// transaksi diakhiri tanpa tulisan.
-  Future<T> _transaksi<T>(Future<T> Function(Transaction tx) aksi) async {
-    BookingException? gagal;
-    final hasil = await _db.runTransaction<T?>((tx) async {
-      try {
-        return await aksi(tx);
-      } on BookingException catch (e) {
-        gagal = e;
-        return null;
-      }
-    });
-    if (gagal case final e?) throw e;
-    return hasil as T;
-  }
+  Future<T> _transaksi<T>(Future<T> Function(Transaction tx) aksi) =>
+      transaksiAman(_db, aksi);
 
   Never _belum(String method, String sesi) => throw UnimplementedError(
     'FirebaseBookingRepository.$method dibuat di sesi $sesi '

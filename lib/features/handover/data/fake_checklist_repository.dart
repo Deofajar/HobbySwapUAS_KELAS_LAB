@@ -29,8 +29,7 @@ class FakeChecklistRepository implements ChecklistRepository {
     this.autoApproveDelay = const Duration(seconds: 2),
   });
 
-  static const checklistDiubahMessage =
-      'Checklist diubah, cek dan setujui ulang';
+  static const checklistDiubahMessage = ChecklistException.diubah;
 
   final FakeChecklistStore _store;
   final FakeBookingStore _bookings;
@@ -66,7 +65,7 @@ class FakeChecklistRepository implements ChecklistRepository {
     }
     final tawaran = _items.byId(itemId);
     if (!booking.barter || itemId != booking.itemTawaranId || tawaran == null) {
-      throw const ChecklistException('Barang ini bukan bagian dari sewa ini.');
+      throw const ChecklistException(ChecklistException.bukanBarangSewa);
     }
     return (
       booking: booking,
@@ -104,8 +103,8 @@ class FakeChecklistRepository implements ChecklistRepository {
     };
     if (!bisa) {
       throw ChecklistException(tahap == TahapChecklist.awal
-          ? 'Checklist ambil barang terbuka setelah pengajuan disetujui.'
-          : 'Checklist pengembalian terbuka setelah serah terima awal beres.');
+          ? ChecklistException.awalBelumTerbuka
+          : ChecklistException.akhirBelumTerbuka);
     }
   }
 
@@ -135,8 +134,7 @@ class FakeChecklistRepository implements ChecklistRepository {
     final current =
         _current(checklist.bookingId, checklist.tahap, checklist.itemId);
     if (current.selesai) {
-      throw const ChecklistException(
-          'Checklist ini sudah disetujui kedua pihak.');
+      throw const ChecklistException(ChecklistException.sudahDisetujui);
     }
     // Isi berubah setelah satu pihak setuju: persetujuannya tidak berlaku lagi.
     final berubah = _isiBerubah(current, checklist);
@@ -177,7 +175,7 @@ class FakeChecklistRepository implements ChecklistRepository {
     final k = _konteks(bookingId, itemId);
     final sebagaiPemilik = userId == k.pemilik;
     if (!sebagaiPemilik && userId != k.peminjam) {
-      throw const ChecklistException('Kamu bukan pihak dalam sewa ini.');
+      throw const ChecklistException(ChecklistException.bukanPihak);
     }
     _assertTahapTerbuka(k.booking, tahap);
 
@@ -215,13 +213,13 @@ class FakeChecklistRepository implements ChecklistRepository {
     if (tahap == TahapChecklist.awal) {
       return booking.barter || booking.statusBayar == StatusBayar.lunas
           ? null
-          : 'Tandai pembayaran sudah diterima dulu, ya.';
+          : ChecklistException.bayarDulu;
     }
     final tawaran = _kunci(booking, itemId) != null;
     final denda = _denda(booking, itemId);
     final tercatat = tawaran ? booking.dendaTawaran : booking.dendaTerlambat;
     return denda > 0 && tercatat < denda
-        ? 'Konfirmasi denda keterlambatan sudah diterima dulu, ya.'
+        ? ChecklistException.dendaDulu
         : null;
   }
 

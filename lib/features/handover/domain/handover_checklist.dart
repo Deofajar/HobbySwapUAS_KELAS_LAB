@@ -56,6 +56,19 @@ abstract class HandoverChecklist with _$HandoverChecklist {
 class ChecklistException implements Exception {
   const ChecklistException(this.message);
 
+
+  static const bukanPihak = 'Kamu bukan pihak dalam sewa ini.';
+  static const bukanBarangSewa = 'Barang ini bukan bagian dari sewa ini.';
+  static const sudahDisetujui = 'Checklist ini sudah disetujui kedua pihak.';
+  static const bayarDulu = 'Tandai pembayaran sudah diterima dulu, ya.';
+  static const dendaDulu =
+      'Konfirmasi denda keterlambatan sudah diterima dulu, ya.';
+  static const awalBelumTerbuka =
+      'Checklist ambil barang terbuka setelah pengajuan disetujui.';
+  static const akhirBelumTerbuka =
+      'Checklist pengembalian terbuka setelah serah terima awal beres.';
+  static const diubah = 'Checklist diubah, cek dan setujui ulang';
+
   final String message;
 
   @override

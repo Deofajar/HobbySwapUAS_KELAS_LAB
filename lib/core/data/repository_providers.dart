@@ -27,6 +27,7 @@ import '../../features/favorit/data/firebase_favorite_repository.dart';
 import '../../features/favorit/domain/favorite_repository.dart';
 import '../../features/handover/data/checklist_providers.dart';
 import '../../features/handover/data/fake_checklist_repository.dart';
+import '../../features/handover/data/firebase_checklist_repository.dart';
 import '../../features/handover/domain/checklist_repository.dart';
 import '../../features/item/data/fake_item_repository.dart';
 import '../../features/item/data/firebase_item_repository.dart';
@@ -79,6 +80,7 @@ const fiturSiapFirebase = <FiturData>{
   FiturData.barang,
   FiturData.favorit,
   FiturData.sewa,
+  FiturData.checklist,
 };
 
 /// Fitur [f] memakai Firebase saat ini.
@@ -180,6 +182,12 @@ final checklistRepositoryProvider = Provider<ChecklistRepository>(
       autoApproveDelay: ref.watch(checklistAutoApproveDelayProvider),
       notifications: ref.watch(fakeNotificationStoreProvider),
       chat: ref.watch(fakeChatStoreProvider),
+    ),
+    firebase: () => FirebaseChecklistRepository(
+      auth: ref.watch(firebaseAuthProvider),
+      db: ref.watch(firestoreProvider),
+      kejadian: ref.watch(kejadianWriterProvider),
+      now: ref.watch(clockProvider),
     ),
   ),
 );

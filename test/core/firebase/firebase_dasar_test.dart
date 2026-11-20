@@ -185,13 +185,14 @@ void main() {
     });
   });
 
-  test('B3a: akun, verifikasi, barang, favorit, sewa siap; bawaan contoh', () {
+  test('B4a: fitur siap Firebase sampai checklist; bawaan data contoh', () {
     expect(fiturSiapFirebase, {
       FiturData.auth,
       FiturData.verifikasi,
       FiturData.barang,
       FiturData.favorit,
       FiturData.sewa,
+      FiturData.checklist,
     });
     for (final f in FiturData.values) {
       expect(pakaiFirebase(f), isFalse);
