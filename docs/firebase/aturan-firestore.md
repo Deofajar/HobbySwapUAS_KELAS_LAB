@@ -334,6 +334,7 @@ Persetujuan otomatis lawan (`autoApproveDelay`) **hanya ada di repository palsu.
 3. Barang yang masih punya transaksi aktif bisa dihapus lunak oleh klien curang (riwayat tetap utuh).
 4. Pembatasan domain email hanya di tingkat data, bukan di Auth.
 5. Push notification dan pengingat saat aplikasi tertutup tidak ada.
+6. Verifikasi KTM oleh AI berjalan di klien (simulasi UAS, `keputusanAiKtm` di rules): pengguna yang memanggil Firestore langsung bisa mengubah statusnya sendiri dari *menunggu* menjadi *terverifikasi*. Produksi: AI di Cloud Functions dan fungsi rules itu dihapus.
 
 Semuanya bisa ditutup nanti dengan Cloud Functions (paket Blaze) tanpa mengubah model data.
 

@@ -153,6 +153,7 @@ final verificationRepositoryProvider = Provider<VerificationRepository>(
       auth: ref.watch(firebaseAuthProvider),
       db: ref.watch(firestoreProvider),
       foto: ref.watch(penyimpanFotoProvider),
+      ai: ref.watch(aiRepositoryProvider),
     ),
   ),
 );

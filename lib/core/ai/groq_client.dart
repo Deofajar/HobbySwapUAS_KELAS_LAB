@@ -18,6 +18,12 @@ const _apiKey = String.fromEnvironment('GROQ_API_KEY');
 /// Daftar model: https://console.groq.com/docs/models
 const _model = 'openai/gpt-oss-20b';
 
+/// Model visi Groq (membaca foto KTM). Maks. 3 gambar per permintaan.
+const _modelVisi = 'qwen/qwen3.8-27b';
+
+/// Batas gambar per permintaan model visi.
+const maksGambar = 3;
+
 /// Token "berpikir" model reasoning ikut dihitung; sisakan ruang agar
 /// jawaban JSON tidak terpotong.
 const _ruangPenalaran = 300;
@@ -45,6 +51,57 @@ class GroqClient {
     required String instruksi,
     required String data,
     int maxTokens = 200,
+  }) => _kirim({
+    'model': _model,
+    'temperature': 0.2,
+    'reasoning_effort': 'low',
+    'include_reasoning': false,
+    'max_completion_tokens': maxTokens + _ruangPenalaran,
+    'response_format': {'type': 'json_object'},
+    'messages': [
+      {'role': 'system', 'content': instruksi},
+      {'role': 'user', 'content': data},
+    ],
+  });
+
+  /// Seperti [json], dengan [gambar] (JPEG, maks. [maksGambar]) untuk model
+  /// visi [_modelVisi].
+  Future<Map<String, dynamic>> jsonDenganGambar({
+    required String instruksi,
+    required String data,
+    required List<Uint8List> gambar,
+    int maxTokens = 200,
+  }) {
+    if (gambar.isEmpty || gambar.length > maksGambar) {
+      throw _gagal('Jumlah gambar untuk AI harus 1–$maksGambar.');
+    }
+    return _kirim({
+      'model': _modelVisi,
+      'temperature': 0.1,
+      'max_completion_tokens': maxTokens,
+      'response_format': {'type': 'json_object'},
+      'messages': [
+        {'role': 'system', 'content': instruksi},
+        {
+          'role': 'user',
+          'content': [
+            {'type': 'text', 'text': data},
+            for (final g in gambar)
+              {
+                'type': 'image_url',
+                'image_url': {
+                  'url': 'data:image/jpeg;base64,${base64Encode(g)}',
+                },
+              },
+          ],
+        },
+      ],
+    }, batasWaktu: const Duration(seconds: 40));
+  }
+
+  Future<Map<String, dynamic>> _kirim(
+    Map<String, dynamic> body, {
+    Duration batasWaktu = const Duration(seconds: 15),
   }) async {
     if (!aktif) throw _gagal('API key Groq belum diatur.');
     final http.Response res;
@@ -56,20 +113,9 @@ class GroqClient {
               'Authorization': 'Bearer $_key',
               'Content-Type': 'application/json',
             },
-            body: jsonEncode({
-              'model': _model,
-              'temperature': 0.2,
-              'reasoning_effort': 'low',
-              'include_reasoning': false,
-              'max_completion_tokens': maxTokens + _ruangPenalaran,
-              'response_format': {'type': 'json_object'},
-              'messages': [
-                {'role': 'system', 'content': instruksi},
-                {'role': 'user', 'content': data},
-              ],
-            }),
+            body: jsonEncode(body),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(batasWaktu);
     } catch (_) {
       throw _gagal('AI tidak bisa dihubungi.');
     }

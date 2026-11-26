@@ -20,7 +20,7 @@ Satu akun, dua kemampuan. Setiap mahasiswa terverifikasi otomatis bisa **menyewa
 - Saat mengelola barang miliknya sendiri, ia berperan sebagai **pemilik**.
 - Kedua peran hidup berdampingan di satu antarmuka. "Barang Saya" dan "Sewaan Saya" hanyalah dua bagian berbeda, bukan dua aplikasi.
 
-Admin (peninjau KTM dan sengketa) **tidak** ada di app mobile ini; direncanakan sebagai dashboard terpisah nanti. App ini fokus penuh ke sisi mahasiswa.
+KTM diperiksa **AI** (Groq, model visi) begitu dikirim: cocok dengan nama & NIM akun → langsung terverifikasi, tidak cocok → ditolak beserta alasannya dan bisa kirim ulang. Bila AI mati (tanpa `GROQ_API_KEY`) atau gagal, pengajuan menunggu **admin**: akun di `admins/{uid}` meninjau lewat Profil → *Tinjau KTM (admin)* atau Firebase Console. Sengketa laporan perilaku ditinjau admin lewat Console.
 
 ## 3. Status MVP: UI-First
 
@@ -257,7 +257,8 @@ Yang tetap tidak dijamin (untuk tanya jawab, rinciannya di [docs/firebase/aturan
 3. Barang yang masih punya transaksi aktif bisa dihapus lunak oleh klien curang (riwayat tetap utuh).
 4. Pembatasan domain email kampus hanya di tingkat data, bukan di Firebase Auth.
 5. Tidak ada push notification; pengingat H-1 baru dibuat saat aplikasi penyewa dibuka.
-6. Foto disimpan sebagai base64 di Firestore (tanpa Firebase Storage): dikecilkan ke ±800 px dan bisa dibaca semua pengguna yang masuk bila tahu id-nya, kecuali foto KTM/selfie yang privat.
+6. **Verifikasi KTM oleh AI berjalan di aplikasi pengguna (simulasi UAS).** Rules mengizinkan pengguna sendiri menulis hasil AI (status *menunggu* → *terverifikasi*/*ditolak*, fungsi `keputusanAiKtm`), jadi pengguna yang memanggil Firestore langsung bisa memverifikasi dirinya sendiri. Untuk produksi: pindahkan pemanggilan AI ke Cloud Functions dan hapus `keputusanAiKtm`. API key Groq juga ikut di APK.
+7. Foto disimpan sebagai base64 di Firestore (tanpa Firebase Storage): dikecilkan ke ±800 px dan bisa dibaca semua pengguna yang masuk bila tahu id-nya, kecuali foto KTM/selfie yang privat.
 
 Semuanya bisa ditutup nanti dengan Cloud Functions/Storage (paket Blaze) tanpa mengubah model data.
 

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../item/domain/item.dart';
 import '../../review/domain/review.dart';
 
@@ -12,6 +14,10 @@ class AiException implements Exception {
 }
 
 typedef SaranBarter = ({String itemId, String alasan});
+
+/// Keputusan AI atas KTM: [setuju] = akun terverifikasi; [alasan] tampil ke
+/// pengguna bila ditolak.
+typedef HasilCekKtm = ({bool setuju, String alasan});
 
 /// Kata/pola yang sering muncul di modus penipuan jual-beli. Hanya pesan yang
 /// cocok yang perlu dinilai AI, jadi obrolan biasa tidak memakai token.
@@ -38,4 +44,13 @@ abstract interface class AiRepository {
 
   /// Ringkasan 1–2 kalimat atas [ulasan]; `null` = tidak ada ringkasan.
   Future<String?> ringkasUlasan(List<Review> ulasan);
+
+  /// Memeriksa foto [ktm] dan [selfie] terhadap [nama] dan [nim] akun.
+  /// `null` = AI tidak bisa memutuskan (pengajuan tetap menunggu admin).
+  Future<HasilCekKtm?> periksaKtm({
+    required Uint8List ktm,
+    required Uint8List selfie,
+    required String nama,
+    required String nim,
+  });
 }

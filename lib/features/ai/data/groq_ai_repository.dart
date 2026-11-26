@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import '../../../core/ai/groq_client.dart';
 import '../../item/domain/item.dart';
@@ -83,5 +84,41 @@ class GroqAiRepository implements AiRepository {
     );
     final teks = '${hasil['ringkasan'] ?? ''}'.trim();
     return teks.isEmpty ? null : teks;
+  }
+
+  /// Gambar 1 = KTM, gambar 2 = selfie memegang KTM. Hanya `setuju: true`
+  /// yang eksplisit dianggap setuju; jawaban ragu → ditolak dengan alasan
+  /// supaya pengguna bisa mengirim ulang foto yang lebih jelas.
+  @override
+  Future<HasilCekKtm?> periksaKtm({
+    required Uint8List ktm,
+    required Uint8List selfie,
+    required String nama,
+    required String nim,
+  }) async {
+    final hasil = await _ai.jsonDenganGambar(
+      instruksi:
+          'Kamu pemeriksa verifikasi akun aplikasi sewa barang mahasiswa '
+          'Universitas Sumatera Utara (USU). Gambar 1 = foto Kartu Tanda '
+          'Mahasiswa (KTM). Gambar 2 = selfie orang yang memegang KTM. '
+          'Setujui HANYA bila semua benar: (1) gambar 1 jelas KTM/kartu '
+          'mahasiswa USU, (2) nama di KTM sama dengan nama akun (abaikan '
+          'huruf besar/kecil, gelar, dan singkatan nama tengah), (3) NIM di '
+          'KTM sama persis dengan NIM akun, (4) gambar 2 memperlihatkan wajah '
+          'orang yang memegang kartu yang sama. Bila tulisan tidak terbaca '
+          'atau ragu, tolak. Balas JSON: {"setuju": true/false, "alasan": '
+          '"maks 20 kata bahasa Indonesia sopan, ditujukan ke pemilik akun"}',
+      data: jsonEncode({'nama_akun': nama, 'nim_akun': nim}),
+      gambar: [ktm, selfie],
+      maxTokens: 120,
+    );
+    final setuju = hasil['setuju'] == true;
+    final alasan = '${hasil['alasan'] ?? ''}'.trim();
+    return (
+      setuju: setuju,
+      alasan: setuju || alasan.length >= 3
+          ? alasan
+          : 'Foto KTM atau selfie kurang jelas. Coba kirim ulang, ya.',
+    );
   }
 }

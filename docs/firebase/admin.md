@@ -1,6 +1,8 @@
 # Meninjau KTM (admin)
 
-Ada dua cara: halaman **Tinjau KTM** di aplikasi (disarankan, foto KTM dan selfie langsung terlihat) atau Firebase Console.
+Bila aplikasi dibuat dengan `GROQ_API_KEY`, KTM langsung diperiksa AI saat dikirim (cocok → terverifikasi, tidak cocok → ditolak dengan alasan). Admin hanya meninjau pengajuan yang tetap **menunggu**: AI mati, gagal dihubungi, atau tidak bisa memutuskan. Admin juga bisa membatalkan keputusan AI lewat Console.
+
+Ada dua cara meninjau: halaman **Tinjau KTM** di aplikasi (disarankan, foto KTM dan selfie langsung terlihat) atau Firebase Console.
 
 ## Menjadikan akun admin (sekali saja)
 

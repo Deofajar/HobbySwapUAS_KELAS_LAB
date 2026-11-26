@@ -112,7 +112,8 @@ service cloud.firestore {
       allow read: if masuk();
       allow create: if emailKampus() && userId == saya() && userBaruValid();
       allow update: if masuk() && (
-           (userId == saya() && (ubahProfil() || ajukanKtm() || tambahBatalMendadak() || hapusAkunSendiri()))
+           (userId == saya() && (ubahProfil() || ajukanKtm() || keputusanAiKtm()
+                                 || tambahBatalMendadak() || hapusAkunSendiri()))
         || (userId != saya() && tambahRating())
         || (admin() && hanyaUbah(['statusVerifikasi', 'alasanTolakKtm']) && statusDariAdmin())
       );
@@ -154,6 +155,19 @@ service cloud.firestore {
           && (d.statusVerifikasi == 'ditolak'
               ? teks(d.get('alasanTolakKtm', null), 3, 300)
               : d.get('alasanTolakKtm', null) == null);
+      }
+      // SIMULASI UAS: KTM diperiksa AI di aplikasi pengguna, lalu aplikasi itu
+      // sendiri menulis hasilnya (menunggu → terverifikasi/ditolak). Celah yang
+      // disadari: pengguna yang memanggil Firestore langsung (tanpa aplikasi)
+      // bisa memverifikasi dirinya sendiri setelah mengirim KTM apa pun.
+      // Untuk produksi: hapus fungsi ini dan pindahkan pemanggilan AI ke
+      // server (Cloud Functions) yang menulis status dengan hak admin.
+      function keputusanAiKtm() {
+        return hanyaUbah(['statusVerifikasi', 'alasanTolakKtm'])
+          && resource.data.statusVerifikasi == 'menunggu'
+          && request.resource.data.statusVerifikasi in ['terverifikasi', 'ditolak']
+          && exists(pVerif(saya()))
+          && statusDariAdmin();
       }
       function tambahBatalMendadak() {
         return hanyaUbah(['jumlahBatalMendadak'])

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../item/domain/item.dart';
 import '../../review/domain/review.dart';
 import '../domain/ai_repository.dart';
@@ -18,4 +20,12 @@ class FakeAiRepository implements AiRepository {
 
   @override
   Future<String?> ringkasUlasan(List<Review> ulasan) async => null;
+
+  @override
+  Future<HasilCekKtm?> periksaKtm({
+    required Uint8List ktm,
+    required Uint8List selfie,
+    required String nama,
+    required String nim,
+  }) async => null;
 }
