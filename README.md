@@ -214,6 +214,8 @@ flutter build apk --release   # hasil: build/app/outputs/flutter-apk/app-release
 flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
+APK rilis memakai Firebase sungguhan (`USE_FAKE_DATA=false` bawaan rilis). Untuk APK rilis berisi data contoh: tambahkan `--dart-define=USE_FAKE_DATA=true`. Jangan menambahkan `GROQ_API_KEY` ke APK yang akan dibagikan.
+
 Ikon & splash native dibuat dari `assets/icon/`, `assets/brand/`, dan `assets/splash/`; setelah mengubahnya jalankan `dart run flutter_launcher_icons` dan `dart run flutter_native_splash:create`.
 
 ### Cara demo (5 menit)
@@ -228,6 +230,36 @@ Jalankan versi debug (`flutter run`) supaya menu **Alat pengembang** di tab Prof
 6. **Rating (± 30 detik).** Segmen **Riwayat** → *Beri rating* → pilih bintang, tag, dan cerita singkat → *Kirim ulasan*. Ulasan tampil di profil pemilik.
 
 Jalur singkat tanpa daftar: masuk sebagai `gregorian@students.usu.ac.id` (sudah terverifikasi, punya sewa aktif, pengajuan masuk, dan sewa selesai yang belum dirating). Ikon pesan di Beranda membuka 4 obrolan contoh; kirim pesan dan lawan membalas otomatis dalam 1,5–3 detik.
+
+### Demo dua HP (Firebase sungguhan)
+
+APK rilis (`build/app/outputs/flutter-apk/app-release.apk`) langsung memakai proyek `hobbyswap-44cc9`; data contoh dan alat pengembang tidak ada. Pasang APK yang sama di **HP A** (penyewa) dan **HP B** (pemilik), keduanya terhubung internet.
+
+Persiapan sekali (oleh pemilik proyek):
+1. Rules & indeks sudah terpasang (`firebase deploy --only firestore:rules,firestore:indexes --project prod`). Firebase Console → Firestore → **Indexes**: tunggu semua berstatus *Enabled*.
+2. (Opsional) Isi data contoh: set `GOOGLE_APPLICATION_CREDENTIALS` ke file service account **di luar repo**, lalu `node tool/seed/seed.mjs --project hobbyswap-44cc9`. Tanpa langkah ini, akun dan barang dibuat sendiri saat demo. Kalau muncul `ENOTFOUND …googleapis.com` (DNS jaringan lokal), jalankan perintah deploy/seed dengan `NODE_OPTIONS="--require ./tool/dns_publik.cjs"`.
+3. Jadikan akunmu admin: Console → Firestore → koleksi `admins` → dokumen dengan id = UID akunmu ([docs/firebase/admin.md](docs/firebase/admin.md)).
+
+Alur demo:
+1. **Daftar (HP A & HP B).** Daftar dengan email `…@students.usu.ac.id` masing-masing → buka tautan verifikasi di email (cek folder spam) → *Saya sudah verifikasi*.
+2. **KTM.** Di kedua HP kirim foto KTM + selfie dari kamera. Di HP admin: Profil → **Tinjau KTM (admin)** → lihat foto → *Setujui*. (Bisa juga lewat Console: `users/{uid}.statusVerifikasi` = `terverifikasi`.) Layar status di HP pengguna berubah sendiri dan notifikasi muncul.
+3. **Pasang barang (HP B).** Tab **Barang** → *Tambah barang* → foto dari kamera, isi data, aktifkan *Terima barter* bila perlu → simpan. Barang muncul di Beranda HP A setelah ditarik untuk memuat ulang.
+4. **Ajukan sewa (HP A)** → lonceng HP B langsung bertambah → HP B: *Pengajuan masuk* → **Terima**. Pengajuan lain yang bertumpuk tertolak otomatis.
+5. **Chat.** Dari detail sewa buka chat; pesan, foto, dan usulan titik COD muncul realtime di kedua HP, lengkap dengan centang dibaca.
+6. **Serah terima.** HP B catat pembayaran → kedua HP isi checklist awal (centang + minimal 2 foto) dan setujui → status **Berlangsung**.
+7. **Pengembalian & rating.** Checklist akhir di kedua HP → **Selesai** → rating dua arah; rating di profil berubah.
+8. **Lainnya:** barter dengan "minta barang lain" (counter), batal di hari H (tercatat di profil), laporan kerusakan dari checklist akhir → terlapor menerima atau banding, laporan bantuan (masuk ke `supportTickets` di Console).
+9. **Rules bekerja:** Console → Firestore → **Rules** → *Rules Playground*: coba `update` pada `jadwal/{itemId}` sebagai pengguna biasa → ditolak.
+
+Yang tetap tidak dijamin (untuk tanya jawab, rinciannya di [docs/firebase/aturan-firestore.md](docs/firebase/aturan-firestore.md)):
+1. Notifikasi dan pesan sistem bisa tidak terkirim kalau aplikasi klien gagal atau curang (tanpa Cloud Functions).
+2. Pengajuan ganda bertumpuk dari orang yang sama, dan pengajuan dengan hari tengah yang terkunci, bisa dibuat (tetapi tidak bisa disetujui).
+3. Barang yang masih punya transaksi aktif bisa dihapus lunak oleh klien curang (riwayat tetap utuh).
+4. Pembatasan domain email kampus hanya di tingkat data, bukan di Firebase Auth.
+5. Tidak ada push notification; pengingat H-1 baru dibuat saat aplikasi penyewa dibuka.
+6. Foto disimpan sebagai base64 di Firestore (tanpa Firebase Storage): dikecilkan ke ±800 px dan bisa dibaca semua pengguna yang masuk bila tahu id-nya, kecuali foto KTM/selfie yang privat.
+
+Semuanya bisa ditutup nanti dengan Cloud Functions/Storage (paket Blaze) tanpa mengubah model data.
 
 ### Backend Firebase
 
