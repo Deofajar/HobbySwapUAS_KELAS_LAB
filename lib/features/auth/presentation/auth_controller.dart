@@ -65,6 +65,17 @@ class AuthController extends Notifier<User?> {
   /// Menyalin ulang user terbaru dari repository (mis. setelah status berubah).
   void refresh() => state = ref.read(authRepositoryProvider).currentUser;
 
+  /// Status verifikasi yang baru saja ditulis (mis. hasil AI). Dipasang
+  /// langsung supaya redirect tidak melihat status lama sebelum listener
+  /// Firestore menyusul; alasan penolakan ikut tiba lewat listener itu.
+  void pasangStatusVerifikasi(StatusVerifikasi status) {
+    final user = ref.read(authRepositoryProvider).currentUser ?? state;
+    if (user == null) return;
+    state = user.statusVerifikasi == status
+        ? user
+        : user.copyWith(statusVerifikasi: status);
+  }
+
   Future<void> logout() async {
     await ref.read(authRepositoryProvider).logout();
     state = null;

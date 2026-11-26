@@ -123,6 +123,9 @@ class _VerifikasiPageState extends ConsumerState<VerifikasiPage> {
     try {
       await ref.read(verificationActionsProvider).submit(ktm, selfie);
       if (!mounted) return;
+      // Direset dulu: bila redirect mengembalikan ke halaman ini, tombol
+      // tidak terus berputar.
+      setState(() => _submitting = false);
       context.go(AppRoutes.verifikasiStatus);
     } on VerificationException catch (e) {
       if (!mounted) return;

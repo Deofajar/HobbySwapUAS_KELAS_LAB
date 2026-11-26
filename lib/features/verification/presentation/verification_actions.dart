@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/domain/user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../data/verification_providers.dart';
 import '../domain/verification_repository.dart';
@@ -14,9 +15,17 @@ class VerificationActions {
 
   final Ref _ref;
 
-  Future<void> submit(VerificationPhoto ktm, VerificationPhoto selfie) async {
-    await _ref.read(verificationRepositoryProvider).submit(ktm, selfie);
-    _ref.read(authControllerProvider.notifier).refresh();
+  /// Mengembalikan status baru: `menunggu`, atau langsung `terverifikasi` /
+  /// `ditolak` bila diputuskan AI.
+  Future<StatusVerifikasi> submit(
+    VerificationPhoto ktm,
+    VerificationPhoto selfie,
+  ) async {
+    final status = await _ref
+        .read(verificationRepositoryProvider)
+        .submit(ktm, selfie);
+    _ref.read(authControllerProvider.notifier).pasangStatusVerifikasi(status);
+    return status;
   }
 
   Future<void> debugApprove() async {
